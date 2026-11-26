@@ -15,7 +15,7 @@ public class LoginController {
 
 
     // Chave digitada na tela de login do desktop.
-    private String key = "gabrielgay";
+    private String key = "gabriel";
 
     // Chave da API (spring.secret no application.properties), enviada como "secretKey"
     // ao cadastrar o administrador. A API exige no minimo 16 caracteres, por isso e outra.
