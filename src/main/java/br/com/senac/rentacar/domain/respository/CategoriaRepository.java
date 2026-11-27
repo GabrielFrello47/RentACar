@@ -1,4 +1,4 @@
-package br.com.senac.rentacar.domain.respository;
+package br.com.senac.rentacar.domain.repository;
 
 import br.com.senac.rentacar.domain.entities.Categoria;
 import org.springframework.data.jpa.repository.JpaRepository;

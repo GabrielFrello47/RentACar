@@ -2,7 +2,7 @@ package br.com.senac.rentacar.application.services;
 
 import br.com.senac.rentacar.application.DTOs.UsuarioLogado;
 import br.com.senac.rentacar.domain.entities.Empresa;
-import br.com.senac.rentacar.domain.respository.EmpresaRepository;
+import br.com.senac.rentacar.domain.repository.EmpresaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;

@@ -1,13 +1,14 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.ports.IVeiculoService;
 import br.com.senac.rentacar.application.DTOs.VeiculoPublicoResponse;
 import br.com.senac.rentacar.application.DTOs.VeiculoRequest;
 import br.com.senac.rentacar.application.DTOs.VeiculoResponse;
 import br.com.senac.rentacar.domain.entities.EnumStatusVeiculo;
 import br.com.senac.rentacar.domain.entities.Veiculo;
-import br.com.senac.rentacar.domain.respository.CategoriaRepository;
-import br.com.senac.rentacar.domain.respository.LocacaoRepository;
-import br.com.senac.rentacar.domain.respository.VeiculoRepository;
+import br.com.senac.rentacar.domain.repository.CategoriaRepository;
+import br.com.senac.rentacar.domain.repository.LocacaoRepository;
+import br.com.senac.rentacar.domain.repository.VeiculoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
-public class VeiculoService {
+public class VeiculoService implements IVeiculoService {
 
     @Autowired
     private VeiculoRepository veiculoRepository;
@@ -43,6 +44,7 @@ public class VeiculoService {
     }
 
     /** Lista so os veiculos da empresa do usuario logado (multilocacao). */
+    @Override
     public List<VeiculoResponse> listar(boolean apenasDisponiveis) {
         Long empresaId = contexto.empresaId();
         List<Veiculo> veiculos = apenasDisponiveis
@@ -52,6 +54,7 @@ public class VeiculoService {
     }
 
     /** Vitrine publica (landing page): veiculos disponiveis de todas as lojas, sem dados sensiveis. */
+    @Override
     public List<VeiculoPublicoResponse> listarPublicos() {
         return veiculoRepository.findByStatus(EnumStatusVeiculo.DISPONIVEL).stream()
                 .filter(v -> !revisaoPendente(v))
@@ -60,12 +63,14 @@ public class VeiculoService {
     }
 
     /** @return null se o veiculo nao existe (ou e de outra empresa) */
+    @Override
     public VeiculoResponse buscar(Long id) {
         return veiculoRepository.findByIdAndEmpresa_Id(id, contexto.empresaId())
                 .map(v -> new VeiculoResponse(v, limiteRevisaoKm)).orElse(null);
     }
 
     @Transactional
+    @Override
     public VeiculoResponse criar(VeiculoRequest r) {
         Long empresaId = contexto.empresaId();
         validarCampos(r);
@@ -92,6 +97,7 @@ public class VeiculoService {
 
     /** @return null se o veiculo nao existe (ou e de outra empresa) */
     @Transactional
+    @Override
     public VeiculoResponse atualizar(Long id, VeiculoRequest r) {
         Long empresaId = contexto.empresaId();
         Veiculo v = veiculoRepository.buscarParaAtualizar(id, empresaId).orElse(null);
@@ -127,6 +133,7 @@ public class VeiculoService {
 
     /** @return false se o veiculo nao existe (ou e de outra empresa) */
     @Transactional
+    @Override
     public boolean excluir(Long id) {
         Veiculo v = veiculoRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if (v == null) {
@@ -145,6 +152,7 @@ public class VeiculoService {
 
     /** Revisao feita: a km atual passa a ser a base do proximo alerta. */
     @Transactional
+    @Override
     public VeiculoResponse registrarRevisao(Long id) {
         Veiculo v = veiculoRepository.buscarParaAtualizar(id, contexto.empresaId()).orElse(null);
         if (v == null) {

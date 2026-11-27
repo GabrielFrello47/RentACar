@@ -1,7 +1,7 @@
 package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.*;
-import br.com.senac.rentacar.application.services.UsuarioService;
+import br.com.senac.rentacar.application.ports.IUsuarioService;
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,7 +19,7 @@ public class UsuarioController {
 
 
     @Autowired
-    private UsuarioService usuarioService;
+    private IUsuarioService usuarioService;
 
     @GetMapping
     public ResponseEntity<List<UsuarioResponse>> listarTodos(){

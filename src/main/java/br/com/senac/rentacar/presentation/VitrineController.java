@@ -1,7 +1,7 @@
 package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.VeiculoPublicoResponse;
-import br.com.senac.rentacar.application.services.VeiculoService;
+import br.com.senac.rentacar.application.ports.IVeiculoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +18,7 @@ import java.util.List;
 public class VitrineController {
 
     @Autowired
-    private VeiculoService veiculoService;
+    private IVeiculoService veiculoService;
 
     @GetMapping
     @Operation(summary = "Listar veiculos disponiveis (publico)",

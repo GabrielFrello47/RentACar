@@ -13,37 +13,37 @@ public class Locacao {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
-    public LocalDate dataInicio;
+    private LocalDate dataInicio;
 
-    public LocalDate dataFim;
+    private LocalDate dataFim;
 
-    public Double valorTotal;
+    private Double valorTotal;
 
     // lado "muitos" das relacoes: varias locacoes para um cliente e para um veiculo (FK nesta tabela)
     @ManyToOne
     @JoinColumn(name = "cliente_id")
-    public Cliente cliente;
+    private Cliente cliente;
 
     @ManyToOne
     @JoinColumn(name = "veiculo_id")
-    public Veiculo veiculo;
+    private Veiculo veiculo;
 
     // multilocacao: empresa dona da locacao (a mesma do veiculo alugado)
     @ManyToOne
     @JoinColumn(name = "empresa_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    public Empresa empresa;
+    private Empresa empresa;
 
     // definido pelo sistema (null = locacao antiga, anterior ao controle de status)
     @Enumerated(EnumType.STRING)
-    public EnumStatusLocacao status;
+    private EnumStatusLocacao status;
 
-    public LocalDate dataDevolucao;
+    private LocalDate dataDevolucao;
 
-    public Integer quilometragemDevolucao;
+    private Integer quilometragemDevolucao;
 
     public boolean emAndamento() {
         return status == EnumStatusLocacao.EM_ANDAMENTO;

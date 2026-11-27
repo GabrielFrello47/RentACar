@@ -4,7 +4,7 @@ import br.com.senac.rentacar.application.DTOs.DevolucaoRequest;
 import br.com.senac.rentacar.application.DTOs.DevolucaoResponse;
 import br.com.senac.rentacar.application.DTOs.LocacaoRequest;
 import br.com.senac.rentacar.application.DTOs.LocacaoResponse;
-import br.com.senac.rentacar.application.services.LocacaoService;
+import br.com.senac.rentacar.application.ports.ILocacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ import java.util.List;
 public class LocacaoController {
 
     @Autowired
-    private LocacaoService locacaoService;
+    private ILocacaoService locacaoService;
 
     @GetMapping
     @Operation(summary = "Metodo de listagem de locacoes", description = "Lista as locacoes da empresa do usuario logado!")

@@ -1,11 +1,12 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.ports.IRecuperarSenhaService;
 import br.com.senac.rentacar.application.ports.EnviadorEmail;
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 import br.com.senac.rentacar.domain.entities.TokenRecuperacaoSenha;
-import br.com.senac.rentacar.domain.respository.TokenRecuperacaoSenhaRepository;
-import br.com.senac.rentacar.domain.respository.TokenRepository;
-import br.com.senac.rentacar.domain.respository.UsuarioRepository;
+import br.com.senac.rentacar.domain.repository.TokenRecuperacaoSenhaRepository;
+import br.com.senac.rentacar.domain.repository.TokenRepository;
+import br.com.senac.rentacar.domain.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ import java.util.UUID;
  * Depende da PORTA EnviadorEmail, nao de SMTP: quem entrega o e-mail e um adaptador da infraestrutura.
  */
 @Service
-public class RecuperarSenhaService {
+public class RecuperarSenhaService implements IRecuperarSenhaService {
 
     private static final Logger log = LoggerFactory.getLogger(RecuperarSenhaService.class);
 
@@ -51,6 +52,7 @@ public class RecuperarSenhaService {
      * (a resposta da API e sempre a mesma), para ninguem descobrir quem tem cadastro.
      */
     @Transactional
+    @Override
     public void solicitar(String email) {
         if (email == null || email.isBlank()) {
             return;
@@ -80,6 +82,7 @@ public class RecuperarSenhaService {
 
     /** Troca a senha usando o token recebido por e-mail. Lanca IllegalArgumentException se algo estiver invalido. */
     @Transactional
+    @Override
     public void redefinir(String token, String novaSenha) {
         if (novaSenha == null || novaSenha.length() < 6) {
             throw new IllegalArgumentException("A senha deve ter pelo menos 6 caracteres!");

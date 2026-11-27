@@ -30,28 +30,45 @@ public class UsuarioController {
     @FXML
     private PasswordField txtSenha;
 
+    // dados da empresa (locadora): o 1o admin e criado junto com a empresa dele
+    @FXML
+    private TextField txtRazaoSocial;
+
+    @FXML
+    private TextField txtNomeFantasia;
+
+    @FXML
+    private TextField txtCnpj;
+
     @FXML
     public void salvarUsuario(ActionEvent event) throws Exception {
 
         // Validar Dados
-        if (txtNome.getText().isBlank() || txtCpf.getText().isBlank()
+        if (txtRazaoSocial.getText().isBlank() || txtCnpj.getText().isBlank()
+                || txtNome.getText().isBlank() || txtCpf.getText().isBlank()
                 || txtEmail.getText().isBlank() || txtSenha.getText().isBlank()) {
             showMessage(Alert.AlertType.ERROR, "Preencha todos os campos!");
             return;
         }
 
-        // Cria o usuario com role ADMIN (a API confere a secretKey)
+        // Cria a empresa e o usuario com role ADMIN dela (a API confere a secretKey)
         String jsonRequest = String.format("{\n" +
                         "  \"nome\": \"%s\",\n" +
                         "  \"email\": \"%s\",\n" +
                         "  \"senha\": \"%s\",\n" +
                         "  \"cpf\": \"%s\",\n" +
-                        "  \"secretKey\": \"%s\"\n" +
+                        "  \"secretKey\": \"%s\",\n" +
+                        "  \"razaoSocial\": \"%s\",\n" +
+                        "  \"nomeFantasia\": \"%s\",\n" +
+                        "  \"cnpj\": \"%s\"\n" +
                         "}", txtNome.getText(),
                 txtEmail.getText(),
                 txtSenha.getText(),
                 txtCpf.getText(),
-                LoginController.KEY);
+                LoginController.KEY,
+                txtRazaoSocial.getText(),
+                txtNomeFantasia.getText(),
+                txtCnpj.getText());
 
         int respostaApi;
         try {
@@ -62,13 +79,13 @@ public class UsuarioController {
         }
 
         if (respostaApi == 200) {
-            showMessage(Alert.AlertType.INFORMATION, "Usuario salvo com sucesso!");
+            showMessage(Alert.AlertType.INFORMATION, "Empresa e administrador salvos com sucesso!");
             voltar(event);
 
         } else if (respostaApi == 403) {
             showMessage(Alert.AlertType.ERROR, "Chave invalida! (confira spring.secret na API)");
         } else {
-            showMessage(Alert.AlertType.ERROR, "Erro ao salvar usuário! (codigo " + respostaApi + ")");
+            showMessage(Alert.AlertType.ERROR, "Erro ao salvar! Confira os dados (CNPJ, CPF ou e-mail ja cadastrado?) (codigo " + respostaApi + ")");
         }
 
     }

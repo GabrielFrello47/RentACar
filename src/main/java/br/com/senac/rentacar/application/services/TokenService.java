@@ -1,10 +1,11 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.ports.ITokenService;
 import br.com.senac.rentacar.application.DTOs.UsuarioLogado;
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 import br.com.senac.rentacar.domain.entities.Token;
 import br.com.senac.rentacar.domain.entities.Usuario;
-import br.com.senac.rentacar.domain.respository.TokenRepository;
+import br.com.senac.rentacar.domain.repository.TokenRepository;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -22,7 +23,7 @@ import java.util.UUID;
 
 
 @Service
-public class TokenService {
+public class TokenService implements ITokenService {
 
     private static final String EMISSOR = "RentACar";
     private static final int TAMANHO_MINIMO_SEGREDO = 16;
@@ -50,6 +51,7 @@ public class TokenService {
     }
 
     @Transactional
+    @Override
     public String gerarToken(Usuario usuario) {
 
         Algorithm algorithm = Algorithm.HMAC256(secret);
@@ -70,6 +72,7 @@ public class TokenService {
         return token;
     }
 
+    @Override
     public UsuarioLogado verificarToken(String token) throws JWTVerificationException {
         Algorithm algorithm = Algorithm.HMAC256(secret);
 

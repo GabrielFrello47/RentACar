@@ -2,7 +2,7 @@ package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.ClienteRequest;
 import br.com.senac.rentacar.application.DTOs.ClienteResponse;
-import br.com.senac.rentacar.application.services.ClienteService;
+import br.com.senac.rentacar.application.ports.IClienteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +18,7 @@ import java.util.List;
 public class ClienteController {
 
     @Autowired
-    private ClienteService clienteService;
+    private IClienteService clienteService;
 
     @GetMapping
     @Operation(summary = "Metodo de listagem de clientes", description = "Lista os clientes da empresa do usuario logado!")

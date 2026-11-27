@@ -1,13 +1,14 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.ports.IUsuarioService;
 
 import br.com.senac.rentacar.application.DTOs.*;
 import br.com.senac.rentacar.domain.entities.Cliente;
 import br.com.senac.rentacar.domain.entities.Empresa;
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 import br.com.senac.rentacar.domain.entities.Usuario;
-import br.com.senac.rentacar.domain.respository.EmpresaRepository;
-import br.com.senac.rentacar.domain.respository.UsuarioRepository;
+import br.com.senac.rentacar.domain.repository.EmpresaRepository;
+import br.com.senac.rentacar.domain.repository.UsuarioRepository;
 import br.com.senac.rentacar.domain.valueobject.CPF;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +20,7 @@ import java.security.MessageDigest;
 import java.util.List;
 
 @Service
-public class UsuarioService {
+public class UsuarioService implements IUsuarioService {
 
     @Autowired
     private CpfDuplicidade cpfDuplicidade;
@@ -37,12 +38,13 @@ public class UsuarioService {
     private ContextoUsuario contexto;
 
     @Autowired
-    private br.com.senac.rentacar.domain.respository.ClienteRepository clienteRepository;
+    private br.com.senac.rentacar.domain.repository.ClienteRepository clienteRepository;
 
     @Value("${spring.secret}")
     private String secret;
 
 
+    @Override
     public LoginResponse validarUsuarioAutenticadoRetornaToken(LoginRequest resquest) {
 
         if (resquest == null || resquest.email() == null || resquest.senha() == null) {
@@ -74,6 +76,7 @@ public class UsuarioService {
     }
 
 
+    @Override
     public List<UsuarioResponse> listarTodosUsuariosTable(){
 
         // multilocacao: so os usuarios da empresa do logado; excluidos (exclusao logica) nao aparecem
@@ -87,6 +90,7 @@ public class UsuarioService {
      * @return a resposta de sucesso, ou null se a secretKey informada nao for a do servidor.
      */
     @Transactional
+    @Override
     public CriarAdminResponse criarAdmin(CriarAdminRequest criarAdminRequest) {
 
         if(!chaveValida(criarAdminRequest.secretKey())){
@@ -130,6 +134,7 @@ public class UsuarioService {
      * Auto-cadastro do cliente (landing page): cria o login com ROLE_CLIENTE e o registro de Cliente
      * (reaproveita o Cliente ja cadastrado pelo atendente com o mesmo e-mail).
      */
+    @Override
     public UsuarioResponse cadastrarCliente(CadastroClienteRequest req) {
         if (req == null || req.nome() == null || req.nome().isBlank()) {
             throw new IllegalArgumentException("Informe o nome!");
@@ -161,10 +166,12 @@ public class UsuarioService {
         return new UsuarioResponse(usuario);
     }
 
+    @Override
     public UsuarioLogado getUsuarioLogado() {
         return contexto.logado();
     }
 
+    @Override
     public UsuarioResponse salvarUsuario(UsuarioRequest usuario, Long id) {
 
         //Novo Usuario
@@ -203,6 +210,7 @@ public class UsuarioService {
         return null;
     }
 
+    @Override
     public UsuarioResponse buscarPorId(Long id) {
 
         var usuario = usuarioRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
@@ -215,6 +223,7 @@ public class UsuarioService {
 
     }
 
+    @Override
     public UsuarioResponse buscarUsuarioLogado() {
         var usuarioLogado = getUsuarioLogado();
         return usuarioRepository.findById(usuarioLogado.id())
@@ -222,6 +231,7 @@ public class UsuarioService {
                 .orElse(null);
     }
 
+    @Override
     public boolean atualizarStatus(EnumStatusUsuario status, Long id) {
 
         Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);

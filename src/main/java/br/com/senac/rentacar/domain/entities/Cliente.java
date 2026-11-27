@@ -14,26 +14,26 @@ public class Cliente {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
-    public String nome;
+    private String nome;
 
-    public String cpf;
+    private String cpf;
 
-    public String telefone;
+    private String telefone;
 
-    public String email;
+    private String email;
 
     // multilocacao: empresa dona do cadastro (null = cliente que se cadastrou sozinho pelo site)
     @ManyToOne
     @JoinColumn(name = "empresa_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    public Empresa empresa;
+    private Empresa empresa;
 
     // lado "um" da relacao: um cliente tem varias locacoes (o dono da FK e Locacao.cliente)
     @OneToMany(mappedBy = "cliente")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    public List<Locacao> locacoes = new ArrayList<>();
+    private List<Locacao> locacoes = new ArrayList<>();
 }

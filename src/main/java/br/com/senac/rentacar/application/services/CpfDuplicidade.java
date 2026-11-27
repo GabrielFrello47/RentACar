@@ -1,8 +1,8 @@
 package br.com.senac.rentacar.application.services;
 
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
-import br.com.senac.rentacar.domain.respository.ClienteRepository;
-import br.com.senac.rentacar.domain.respository.UsuarioRepository;
+import br.com.senac.rentacar.domain.repository.ClienteRepository;
+import br.com.senac.rentacar.domain.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

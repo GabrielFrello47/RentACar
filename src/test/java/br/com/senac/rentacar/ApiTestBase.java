@@ -1,6 +1,6 @@
 package br.com.senac.rentacar;
 
-import br.com.senac.rentacar.domain.respository.UsuarioRepository;
+import br.com.senac.rentacar.domain.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.json.JsonParserFactory;
@@ -66,7 +66,8 @@ abstract class ApiTestBase {
 
     protected Resp criarAdmin(String email, String senha, String chave) throws Exception {
         return chamar("POST", "/usuarios/admin", null, """
-                {"nome":"Admin","email":"%s","senha":"%s","cpf":"%s","secretKey":"%s"}""".formatted(email, senha, cpfUnico(), chave));
+                {"nome":"Admin","email":"%s","senha":"%s","cpf":"%s","secretKey":"%s",
+                 "razaoSocial":"Locadora Teste","cnpj":"%s"}""".formatted(email, senha, cpfUnico(), chave, "CNPJ-" + SEQ.incrementAndGet()));
     }
 
     protected String login(String email, String senha) throws Exception {

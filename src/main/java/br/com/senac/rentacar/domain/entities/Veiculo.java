@@ -11,38 +11,38 @@ public class Veiculo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
-    public String marca;
+    private String marca;
 
-    public String modelo;
+    private String modelo;
 
-    public String placa;
+    private String placa;
 
-    public String ano;
+    private String ano;
 
-    public Double valorDiaria;
+    private Double valorDiaria;
 
     // Regra central: veiculo EM_MANUTENCAO ou ALUGADO nao pode ser selecionado para nova locacao
     @Enumerated(EnumType.STRING)
-    public EnumStatusVeiculo status = EnumStatusVeiculo.DISPONIVEL;
+    private EnumStatusVeiculo status = EnumStatusVeiculo.DISPONIVEL;
 
     // quilometragem atual do odometro
-    public Integer quilometragem = 0;
+    private Integer quilometragem = 0;
 
     // quilometragem em que foi feita a ultima revisao (base do alerta de revisao)
-    public Integer kmUltimaRevisao = 0;
+    private Integer kmUltimaRevisao = 0;
 
     // multilocacao: empresa dona do veiculo (varios veiculos para uma empresa)
     @ManyToOne
     @JoinColumn(name = "empresa_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    public Empresa empresa;
+    private Empresa empresa;
 
     @ManyToOne
     @JoinColumn(name = "categoria_id")
-    public Categoria categoria;
+    private Categoria categoria;
 
     // veiculos cadastrados antes destas colunas existirem vem com null do banco
     public EnumStatusVeiculo getStatus() {

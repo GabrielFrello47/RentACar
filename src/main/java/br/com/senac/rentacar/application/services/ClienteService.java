@@ -1,10 +1,11 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.ports.IClienteService;
 import br.com.senac.rentacar.application.DTOs.ClienteRequest;
 import br.com.senac.rentacar.application.DTOs.ClienteResponse;
 import br.com.senac.rentacar.domain.entities.Cliente;
-import br.com.senac.rentacar.domain.respository.ClienteRepository;
-import br.com.senac.rentacar.domain.respository.LocacaoRepository;
+import br.com.senac.rentacar.domain.repository.ClienteRepository;
+import br.com.senac.rentacar.domain.repository.LocacaoRepository;
 import br.com.senac.rentacar.domain.valueobject.CPF;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
-public class ClienteService {
+public class ClienteService implements IClienteService {
 
     @Autowired
     private ClienteRepository clienteRepository;
@@ -27,16 +28,19 @@ public class ClienteService {
     @Autowired
     private ContextoUsuario contexto;
 
+    @Override
     public List<ClienteResponse> listar() {
         return clienteRepository.findByEmpresa_Id(contexto.empresaId()).stream().map(ClienteResponse::new).toList();
     }
 
     /** @return null se o cliente nao existe (ou e de outra empresa) */
+    @Override
     public ClienteResponse buscar(Long id) {
         return clienteRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).map(ClienteResponse::new).orElse(null);
     }
 
     @Transactional
+    @Override
     public ClienteResponse criar(ClienteRequest r) {
         Long empresaId = contexto.empresaId();
         validar(r, null, empresaId);
@@ -49,6 +53,7 @@ public class ClienteService {
 
     /** @return null se o cliente nao existe (ou e de outra empresa) */
     @Transactional
+    @Override
     public ClienteResponse atualizar(Long id, ClienteRequest r) {
         Long empresaId = contexto.empresaId();
         validar(r, id, empresaId);
@@ -63,6 +68,7 @@ public class ClienteService {
 
     /** @return false se o cliente nao existe (ou e de outra empresa) */
     @Transactional
+    @Override
     public boolean excluir(Long id) {
         Cliente banco = clienteRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if (banco == null) {

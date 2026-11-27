@@ -2,7 +2,7 @@ package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.CategoriaRequest;
 import br.com.senac.rentacar.application.DTOs.CategoriaResponse;
-import br.com.senac.rentacar.application.services.CategoriaService;
+import br.com.senac.rentacar.application.ports.ICategoriaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +18,7 @@ import java.util.List;
 public class CategoriaController {
 
     @Autowired
-    private CategoriaService categoriaService;
+    private ICategoriaService categoriaService;
 
     @GetMapping
     @Operation(summary = "Listar categorias")

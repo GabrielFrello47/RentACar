@@ -4,8 +4,8 @@ import br.com.senac.rentacar.application.DTOs.CadastroClienteRequest;
 import br.com.senac.rentacar.application.DTOs.EsqueciSenhaRequest;
 import br.com.senac.rentacar.application.DTOs.LoginRequest;
 import br.com.senac.rentacar.application.DTOs.RedefinirSenhaRequest;
-import br.com.senac.rentacar.application.services.RecuperarSenhaService;
-import br.com.senac.rentacar.application.services.UsuarioService;
+import br.com.senac.rentacar.application.ports.IRecuperarSenhaService;
+import br.com.senac.rentacar.application.ports.IUsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,10 +19,10 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     @Autowired
-    private UsuarioService usuarioService;
+    private IUsuarioService usuarioService;
 
     @Autowired
-    private RecuperarSenhaService recuperarSenhaService;
+    private IRecuperarSenhaService recuperarSenhaService;
 
     @PostMapping("/login")
     @Operation(summary = "Login", description = "Método responsavel por efetuar o login do usuário!")

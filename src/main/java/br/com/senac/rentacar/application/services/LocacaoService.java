@@ -1,5 +1,6 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.ports.ILocacaoService;
 import br.com.senac.rentacar.application.DTOs.AlugarRequest;
 import br.com.senac.rentacar.application.DTOs.DevolucaoResponse;
 import br.com.senac.rentacar.application.DTOs.LocacaoRequest;
@@ -9,9 +10,9 @@ import br.com.senac.rentacar.domain.entities.EnumStatusLocacao;
 import br.com.senac.rentacar.domain.entities.EnumStatusVeiculo;
 import br.com.senac.rentacar.domain.entities.Locacao;
 import br.com.senac.rentacar.domain.entities.Veiculo;
-import br.com.senac.rentacar.domain.respository.ClienteRepository;
-import br.com.senac.rentacar.domain.respository.LocacaoRepository;
-import br.com.senac.rentacar.domain.respository.VeiculoRepository;
+import br.com.senac.rentacar.domain.repository.ClienteRepository;
+import br.com.senac.rentacar.domain.repository.LocacaoRepository;
+import br.com.senac.rentacar.domain.repository.VeiculoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class LocacaoService {
+public class LocacaoService implements ILocacaoService {
 
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager em;
@@ -44,11 +45,13 @@ public class LocacaoService {
 
     // ------------------------------------------------------------------ consultas (sempre da empresa do usuario)
 
+    @Override
     public List<LocacaoResponse> listar() {
         return locacaoRepository.findByEmpresa_Id(contexto.empresaId()).stream().map(LocacaoResponse::new).toList();
     }
 
     /** @return null se a locacao nao existe (ou e de outra empresa) */
+    @Override
     public LocacaoResponse buscar(Long id) {
         return locacaoRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).map(LocacaoResponse::new).orElse(null);
     }
@@ -60,6 +63,7 @@ public class LocacaoService {
      * Ao criar, o veiculo passa a ALUGADO.
      */
     @Transactional
+    @Override
     public LocacaoResponse criar(LocacaoRequest r) {
         Long empresaId = contexto.empresaId();
         validarDados(r);
@@ -75,6 +79,7 @@ public class LocacaoService {
 
     /** @return null se a locacao nao existe (ou e de outra empresa) */
     @Transactional
+    @Override
     public LocacaoResponse atualizar(Long id, LocacaoRequest r) {
         Long empresaId = contexto.empresaId();
         Locacao banco = locacaoRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
@@ -105,6 +110,7 @@ public class LocacaoService {
 
     /** @return false se a locacao nao existe (ou e de outra empresa) */
     @Transactional
+    @Override
     public boolean excluir(Long id) {
         Long empresaId = contexto.empresaId();
         Locacao banco = locacaoRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
@@ -125,6 +131,7 @@ public class LocacaoService {
      * @return null se a locacao nao existe (ou e de outra empresa)
      */
     @Transactional
+    @Override
     public DevolucaoResponse devolver(Long id, Integer quilometragemFinal) {
         Long empresaId = contexto.empresaId();
         Locacao locacao = locacaoRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
@@ -175,6 +182,7 @@ public class LocacaoService {
     // ------------------------------------------------------------------ area do cliente (ROLE_CLIENTE)
 
     /** As locacoes do proprio cliente (identificado pelo e-mail do login). */
+    @Override
     public List<LocacaoResponse> listarDoCliente(String emailCliente) {
         return clienteRepository.findFirstByEmailIgnoreCase(emailCliente)
                 .map(c -> locacaoRepository.findByCliente_IdOrderByIdDesc(c.getId()).stream().map(LocacaoResponse::new).toList())
@@ -186,6 +194,7 @@ public class LocacaoService {
      * dona do veiculo escolhido. A regra de veiculo indisponivel continua valendo.
      */
     @Transactional
+    @Override
     public LocacaoResponse alugarComoCliente(String emailCliente, AlugarRequest req) {
         Cliente cliente = clienteRepository.findFirstByEmailIgnoreCase(emailCliente).orElse(null);
         if (cliente == null) {

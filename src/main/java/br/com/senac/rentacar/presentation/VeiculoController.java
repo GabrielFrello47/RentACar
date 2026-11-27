@@ -2,7 +2,7 @@ package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.VeiculoRequest;
 import br.com.senac.rentacar.application.DTOs.VeiculoResponse;
-import br.com.senac.rentacar.application.services.VeiculoService;
+import br.com.senac.rentacar.application.ports.IVeiculoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +18,7 @@ import java.util.List;
 public class VeiculoController {
 
     @Autowired
-    private VeiculoService veiculoService;
+    private IVeiculoService veiculoService;
 
     @GetMapping
     @Operation(summary = "Metodo de listagem de veiculos",

@@ -1,8 +1,8 @@
 package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.AlugarRequest;
-import br.com.senac.rentacar.application.services.LocacaoService;
-import br.com.senac.rentacar.application.services.UsuarioService;
+import br.com.senac.rentacar.application.ports.ILocacaoService;
+import br.com.senac.rentacar.application.ports.IUsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.*;
 public class MinhasLocacoesController {
 
     @Autowired
-    private UsuarioService usuarioService;
+    private IUsuarioService usuarioService;
 
     @Autowired
-    private LocacaoService locacaoService;
+    private ILocacaoService locacaoService;
 
     @GetMapping
     @Operation(summary = "Listar as minhas locacoes")
