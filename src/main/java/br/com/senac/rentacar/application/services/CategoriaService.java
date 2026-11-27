@@ -1,0 +1,85 @@
+package br.com.senac.rentacar.application.services;
+
+import br.com.senac.rentacar.application.DTOs.CategoriaRequest;
+import br.com.senac.rentacar.application.DTOs.CategoriaResponse;
+import br.com.senac.rentacar.domain.entities.Categoria;
+import br.com.senac.rentacar.domain.respository.CategoriaRepository;
+import br.com.senac.rentacar.domain.respository.VeiculoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class CategoriaService {
+
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private VeiculoRepository veiculoRepository;
+
+    @Autowired
+    private ContextoUsuario contexto;
+
+    public List<CategoriaResponse> listar() {
+        return categoriaRepository.findByEmpresaId(contexto.empresaId()).stream().map(CategoriaResponse::new).toList();
+    }
+
+    /** @return null se a categoria nao existe (ou e de outra empresa) */
+    public CategoriaResponse buscar(Long id) {
+        return categoriaRepository.findByIdAndEmpresaId(id, contexto.empresaId()).map(CategoriaResponse::new).orElse(null);
+    }
+
+    @Transactional
+    public CategoriaResponse criar(CategoriaRequest r) {
+        Long empresaId = contexto.empresaId();
+        validar(r, null, empresaId);
+
+        Categoria nova = new Categoria();
+        nova.setNome(r.nome().trim());
+        nova.setDescricao(r.descricao());
+        nova.setEmpresaId(empresaId);
+        return new CategoriaResponse(categoriaRepository.save(nova));
+    }
+
+    /** @return null se a categoria nao existe (ou e de outra empresa) */
+    @Transactional
+    public CategoriaResponse atualizar(Long id, CategoriaRequest r) {
+        Long empresaId = contexto.empresaId();
+        Categoria banco = categoriaRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
+        if (banco == null) {
+            return null;
+        }
+        validar(r, id, empresaId);
+
+        banco.setNome(r.nome().trim());
+        banco.setDescricao(r.descricao());
+        return new CategoriaResponse(categoriaRepository.save(banco));
+    }
+
+    /** @return false se a categoria nao existe (ou e de outra empresa) */
+    @Transactional
+    public boolean excluir(Long id) {
+        Categoria banco = categoriaRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+        if (banco == null) {
+            return false;
+        }
+        if (veiculoRepository.existsByCategoria_Id(id)) {
+            throw new IllegalArgumentException("Categoria em uso por veiculos: nao pode ser excluida!");
+        }
+        categoriaRepository.delete(banco);
+        return true;
+    }
+
+    private void validar(CategoriaRequest r, Long idAtual, Long empresaId) {
+        if (r == null || r.nome() == null || r.nome().isBlank()) {
+            throw new IllegalArgumentException("Informe o nome da categoria!");
+        }
+        var existente = categoriaRepository.findFirstByNomeIgnoreCaseAndEmpresaId(r.nome().trim(), empresaId).orElse(null);
+        if (existente != null && !existente.getId().equals(idAtual)) {
+            throw new IllegalArgumentException("Ja existe uma categoria com este nome!");
+        }
+    }
+}
