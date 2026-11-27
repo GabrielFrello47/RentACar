@@ -37,9 +37,12 @@ public class Usuario {
 
     private String role = ROLE_USER;
 
-    // multilocacao: empresa (tenant) do usuario. O 1o administrador e o dono da propria empresa
-    // (empresaId = id dele); os usuarios que ele cria herdam a mesma empresa.
-    private Long empresaId;
+    // multilocacao: empresa (locadora) do usuario. O 1o administrador e criado junto com a empresa
+    // (pelo desktop); os atendentes que ele cria herdam a mesma empresa.
+    @ManyToOne
+    @JoinColumn(name = "empresa_id")
+    @ToString.Exclude
+    private Empresa empresa;
 
     private EnumStatusUsuario status = EnumStatusUsuario.ATIVO;
 

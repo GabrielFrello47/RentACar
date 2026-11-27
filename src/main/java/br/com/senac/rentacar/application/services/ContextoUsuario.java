@@ -1,6 +1,9 @@
 package br.com.senac.rentacar.application.services;
 
 import br.com.senac.rentacar.application.DTOs.UsuarioLogado;
+import br.com.senac.rentacar.domain.entities.Empresa;
+import br.com.senac.rentacar.domain.respository.EmpresaRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -12,6 +15,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ContextoUsuario {
+
+    @Autowired
+    private EmpresaRepository empresaRepository;
 
     public UsuarioLogado logado() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -28,5 +34,11 @@ public class ContextoUsuario {
             throw new AccessDeniedException("Usuario sem empresa vinculada!");
         }
         return empresaId;
+    }
+
+    /** Empresa do usuario logado, usada para vincular os novos cadastros (setEmpresa). */
+    public Empresa empresa() {
+        return empresaRepository.findById(empresaId())
+                .orElseThrow(() -> new AccessDeniedException("Empresa nao encontrada!"));
     }
 }

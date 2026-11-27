@@ -21,8 +21,12 @@ public class Categoria {
 
     private String descricao;
 
-    // multilocacao: empresa dona da categoria
-    private Long empresaId;
+    // multilocacao: empresa dona da categoria (varias categorias para uma empresa)
+    @ManyToOne
+    @JoinColumn(name = "empresa_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Empresa empresa;
 
     // lado "um" da relacao: uma categoria tem varios veiculos (o dono da FK e Veiculo.categoria)
     @OneToMany(mappedBy = "categoria")

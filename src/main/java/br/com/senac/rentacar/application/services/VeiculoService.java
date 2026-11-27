@@ -46,8 +46,8 @@ public class VeiculoService {
     public List<VeiculoResponse> listar(boolean apenasDisponiveis) {
         Long empresaId = contexto.empresaId();
         List<Veiculo> veiculos = apenasDisponiveis
-                ? veiculoRepository.findByEmpresaIdAndStatus(empresaId, EnumStatusVeiculo.DISPONIVEL).stream().filter(v -> !revisaoPendente(v)).toList()
-                : veiculoRepository.findByEmpresaId(empresaId);
+                ? veiculoRepository.findByEmpresa_IdAndStatus(empresaId, EnumStatusVeiculo.DISPONIVEL).stream().filter(v -> !revisaoPendente(v)).toList()
+                : veiculoRepository.findByEmpresa_Id(empresaId);
         return veiculos.stream().map(v -> new VeiculoResponse(v, limiteRevisaoKm)).toList();
     }
 
@@ -61,7 +61,7 @@ public class VeiculoService {
 
     /** @return null se o veiculo nao existe (ou e de outra empresa) */
     public VeiculoResponse buscar(Long id) {
-        return veiculoRepository.findByIdAndEmpresaId(id, contexto.empresaId())
+        return veiculoRepository.findByIdAndEmpresa_Id(id, contexto.empresaId())
                 .map(v -> new VeiculoResponse(v, limiteRevisaoKm)).orElse(null);
     }
 
@@ -78,7 +78,7 @@ public class VeiculoService {
 
         Veiculo v = new Veiculo();
         aplicarCampos(v, r, empresaId);
-        v.setEmpresaId(empresaId);
+        v.setEmpresa(contexto.empresa());
         v.setStatus(status);
         int km = r.quilometragem() == null ? 0 : r.quilometragem();
         v.setQuilometragem(km);
@@ -128,7 +128,7 @@ public class VeiculoService {
     /** @return false se o veiculo nao existe (ou e de outra empresa) */
     @Transactional
     public boolean excluir(Long id) {
-        Veiculo v = veiculoRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+        Veiculo v = veiculoRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if (v == null) {
             return false;
         }
@@ -161,7 +161,7 @@ public class VeiculoService {
         v.setAno(r.ano());
         v.setValorDiaria(r.valorDiaria());
         // a categoria tambem precisa ser da mesma empresa
-        v.setCategoria(categoriaRepository.findByIdAndEmpresaId(r.categoriaId(), empresaId)
+        v.setCategoria(categoriaRepository.findByIdAndEmpresa_Id(r.categoriaId(), empresaId)
                 .orElseThrow(() -> new IllegalArgumentException("Categoria nao encontrada!")));
     }
 
@@ -198,7 +198,7 @@ public class VeiculoService {
     }
 
     private void validarPlacaLivre(String placa, Long idAtual, Long empresaId) {
-        var existente = veiculoRepository.findFirstByPlacaIgnoreCaseAndEmpresaId(placa.trim(), empresaId).orElse(null);
+        var existente = veiculoRepository.findFirstByPlacaIgnoreCaseAndEmpresa_Id(placa.trim(), empresaId).orElse(null);
         if (existente != null && !existente.getId().equals(idAtual)) {
             throw new IllegalArgumentException("Ja existe um veiculo com esta placa!");
         }

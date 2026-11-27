@@ -12,9 +12,9 @@ import java.util.Optional;
 @Repository
 public interface LocacaoRepository extends JpaRepository<Locacao, Long> {
 
-    List<Locacao> findByEmpresaId(Long empresaId);
+    List<Locacao> findByEmpresa_Id(Long empresaId);
 
-    Optional<Locacao> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Locacao> findByIdAndEmpresa_Id(Long id, Long empresaId);
 
     List<Locacao> findByCliente_IdOrderByIdDesc(Long clienteId);
 

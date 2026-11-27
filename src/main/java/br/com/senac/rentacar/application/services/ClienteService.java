@@ -28,12 +28,12 @@ public class ClienteService {
     private ContextoUsuario contexto;
 
     public List<ClienteResponse> listar() {
-        return clienteRepository.findByEmpresaId(contexto.empresaId()).stream().map(ClienteResponse::new).toList();
+        return clienteRepository.findByEmpresa_Id(contexto.empresaId()).stream().map(ClienteResponse::new).toList();
     }
 
     /** @return null se o cliente nao existe (ou e de outra empresa) */
     public ClienteResponse buscar(Long id) {
-        return clienteRepository.findByIdAndEmpresaId(id, contexto.empresaId()).map(ClienteResponse::new).orElse(null);
+        return clienteRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).map(ClienteResponse::new).orElse(null);
     }
 
     @Transactional
@@ -43,7 +43,7 @@ public class ClienteService {
 
         Cliente novo = new Cliente();
         copiar(r, novo);
-        novo.setEmpresaId(empresaId);
+        novo.setEmpresa(contexto.empresa());
         return new ClienteResponse(clienteRepository.save(novo));
     }
 
@@ -53,7 +53,7 @@ public class ClienteService {
         Long empresaId = contexto.empresaId();
         validar(r, id, empresaId);
 
-        Cliente banco = clienteRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
+        Cliente banco = clienteRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
         if (banco == null) {
             return null;
         }
@@ -64,7 +64,7 @@ public class ClienteService {
     /** @return false se o cliente nao existe (ou e de outra empresa) */
     @Transactional
     public boolean excluir(Long id) {
-        Cliente banco = clienteRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+        Cliente banco = clienteRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if (banco == null) {
             return false;
         }

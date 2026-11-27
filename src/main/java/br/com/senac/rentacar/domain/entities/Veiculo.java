@@ -33,8 +33,12 @@ public class Veiculo {
     // quilometragem em que foi feita a ultima revisao (base do alerta de revisao)
     public Integer kmUltimaRevisao = 0;
 
-    // multilocacao: empresa dona do veiculo
-    public Long empresaId;
+    // multilocacao: empresa dona do veiculo (varios veiculos para uma empresa)
+    @ManyToOne
+    @JoinColumn(name = "empresa_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    public Empresa empresa;
 
     @ManyToOne
     @JoinColumn(name = "categoria_id")

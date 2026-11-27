@@ -22,7 +22,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario,Long> {
     List<Usuario> findByStatusNot(EnumStatusUsuario status);
 
     // multilocacao: o painel so enxerga os usuarios da propria empresa
-    List<Usuario> findByEmpresaIdAndStatusNot(Long empresaId, EnumStatusUsuario status);
+    List<Usuario> findByEmpresa_IdAndStatusNot(Long empresaId, EnumStatusUsuario status);
 
-    Optional<Usuario> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Usuario> findByIdAndEmpresa_Id(Long id, Long empresaId);
 }

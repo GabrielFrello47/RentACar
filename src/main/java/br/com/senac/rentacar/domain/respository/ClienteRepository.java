@@ -11,9 +11,9 @@ import java.util.Optional;
 @Repository
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
-    List<Cliente> findByEmpresaId(Long empresaId);
+    List<Cliente> findByEmpresa_Id(Long empresaId);
 
-    Optional<Cliente> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Cliente> findByIdAndEmpresa_Id(Long id, Long empresaId);
 
     // usado no auto-cadastro e na area do cliente (o cliente e identificado pelo e-mail do login)
     Optional<Cliente> findFirstByEmailIgnoreCase(String email);

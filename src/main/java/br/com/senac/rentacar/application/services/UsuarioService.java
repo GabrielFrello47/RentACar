@@ -3,8 +3,10 @@ package br.com.senac.rentacar.application.services;
 
 import br.com.senac.rentacar.application.DTOs.*;
 import br.com.senac.rentacar.domain.entities.Cliente;
+import br.com.senac.rentacar.domain.entities.Empresa;
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 import br.com.senac.rentacar.domain.entities.Usuario;
+import br.com.senac.rentacar.domain.respository.EmpresaRepository;
 import br.com.senac.rentacar.domain.respository.UsuarioRepository;
 import br.com.senac.rentacar.domain.valueobject.CPF;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,9 @@ public class UsuarioService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private EmpresaRepository empresaRepository;
 
     @Autowired
     private TokenService tokenService;
@@ -72,7 +77,7 @@ public class UsuarioService {
     public List<UsuarioResponse> listarTodosUsuariosTable(){
 
         // multilocacao: so os usuarios da empresa do logado; excluidos (exclusao logica) nao aparecem
-        return  usuarioRepository.findByEmpresaIdAndStatusNot(contexto.empresaId(), EnumStatusUsuario.EXCLUIDO)
+        return  usuarioRepository.findByEmpresa_IdAndStatusNot(contexto.empresaId(), EnumStatusUsuario.EXCLUIDO)
                 .stream()
                 .map(UsuarioResponse::new)
                 .toList();
@@ -92,12 +97,20 @@ public class UsuarioService {
         validarEmailDisponivel(criarAdminRequest.email(), null);
         validarCpfLivre(criarAdminRequest.cpf(), null);
 
+        validarEmpresa(criarAdminRequest);
+
+        // bootstrapping: o desktop cria a empresa (locadora) e o 1o administrador dela juntos
+        Empresa empresa = new Empresa();
+        empresa.setRazaoSocial(criarAdminRequest.razaoSocial().trim());
+        empresa.setNomeFantasia(criarAdminRequest.nomeFantasia() == null || criarAdminRequest.nomeFantasia().isBlank()
+                ? criarAdminRequest.razaoSocial().trim()
+                : criarAdminRequest.nomeFantasia().trim());
+        empresa.setCnpj(criarAdminRequest.cnpj().trim());
+        empresaRepository.save(empresa);
+
         Usuario usuarioAdminSalvar = new Usuario(criarAdminRequest.nome(), criarAdminRequest.cpf(),
                 criarAdminRequest.email(), criarAdminRequest.senha(), Usuario.ROLE_ADMIN);
-        usuarioRepository.save(usuarioAdminSalvar);
-
-        // bootstrapping: o 1o administrador e o dono da propria empresa (empresaId = id dele)
-        usuarioAdminSalvar.setEmpresaId(usuarioAdminSalvar.getId());
+        usuarioAdminSalvar.setEmpresa(empresa);
         usuarioRepository.save(usuarioAdminSalvar);
 
         return new CriarAdminResponse(usuarioAdminSalvar.getId(),"Usuario Salvo com sucesso!");
@@ -163,13 +176,13 @@ public class UsuarioService {
             Usuario usuarioBanco = new Usuario(usuario.nome(), usuario.cpf(), usuario.email(),
                     usuario.senha(), Usuario.ROLE_USER);
             // o usuario criado pelo admin pertence a mesma empresa dele (vem do token)
-            usuarioBanco.setEmpresaId(contexto.empresaId());
+            usuarioBanco.setEmpresa(contexto.empresa());
             usuarioRepository.save(usuarioBanco);
 
             return new UsuarioResponse(usuarioBanco);
         }else {
             //Usuario existente
-            Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+            Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
             if(usuarioBanco!= null ){
                 validarEmailDisponivel(usuario.email(), id);
                 validarCpfLivre(usuario.cpf(), id);
@@ -192,7 +205,7 @@ public class UsuarioService {
 
     public UsuarioResponse buscarPorId(Long id) {
 
-        var usuario = usuarioRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+        var usuario = usuarioRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if(usuario == null){
             return null;
         }
@@ -211,7 +224,7 @@ public class UsuarioService {
 
     public boolean atualizarStatus(EnumStatusUsuario status, Long id) {
 
-        Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+        Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if(usuarioBanco!= null ){
             usuarioBanco.setStatus(status);
             usuarioRepository.save(usuarioBanco);
@@ -219,6 +232,18 @@ public class UsuarioService {
         }
         return false;
 
+    }
+
+    private void validarEmpresa(CriarAdminRequest request) {
+        if (request.razaoSocial() == null || request.razaoSocial().isBlank()) {
+            throw new IllegalArgumentException("Informe a razao social da empresa!");
+        }
+        if (request.cnpj() == null || request.cnpj().isBlank()) {
+            throw new IllegalArgumentException("Informe o CNPJ da empresa!");
+        }
+        if (empresaRepository.existsByCnpj(request.cnpj().trim())) {
+            throw new IllegalArgumentException("CNPJ ja cadastrado!");
+        }
     }
 
     private void validarCpfLivre(String cpf, Long idAtual) {

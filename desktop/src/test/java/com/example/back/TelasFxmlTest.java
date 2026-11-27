@@ -83,7 +83,7 @@ class TelasFxmlTest {
     void telaDeCadastroCarrega() throws Exception {
         Object c = carregar("cadastro-usuario-view.fxml");
         assertInstanceOf(UsuarioController.class, c);
-        exigeCampos(c, "txtNome", "txtCpf", "txtEmail", "txtSenha");
+        exigeCampos(c, "txtRazaoSocial", "txtNomeFantasia", "txtCnpj", "txtNome", "txtCpf", "txtEmail", "txtSenha");
     }
 
     @Test

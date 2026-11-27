@@ -45,12 +45,12 @@ public class LocacaoService {
     // ------------------------------------------------------------------ consultas (sempre da empresa do usuario)
 
     public List<LocacaoResponse> listar() {
-        return locacaoRepository.findByEmpresaId(contexto.empresaId()).stream().map(LocacaoResponse::new).toList();
+        return locacaoRepository.findByEmpresa_Id(contexto.empresaId()).stream().map(LocacaoResponse::new).toList();
     }
 
     /** @return null se a locacao nao existe (ou e de outra empresa) */
     public LocacaoResponse buscar(Long id) {
-        return locacaoRepository.findByIdAndEmpresaId(id, contexto.empresaId()).map(LocacaoResponse::new).orElse(null);
+        return locacaoRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).map(LocacaoResponse::new).orElse(null);
     }
 
     // ------------------------------------------------------------------ painel (atendente / admin)
@@ -63,26 +63,26 @@ public class LocacaoService {
     public LocacaoResponse criar(LocacaoRequest r) {
         Long empresaId = contexto.empresaId();
         validarDados(r);
-        Cliente cliente = clienteRepository.findByIdAndEmpresaId(r.cliente(), empresaId)
+        Cliente cliente = clienteRepository.findByIdAndEmpresa_Id(r.cliente(), empresaId)
                 .orElseThrow(() -> new IllegalArgumentException("Cliente nao encontrado!"));
         Veiculo veiculo = exigirVeiculoDisponivel(travarVeiculoDaEmpresa(r.veiculo(), empresaId));
 
         Locacao nova = new Locacao();
         copiarDados(r, nova);
         nova.setCliente(cliente);
-        return new LocacaoResponse(abrirLocacao(nova, veiculo, empresaId));
+        return new LocacaoResponse(abrirLocacao(nova, veiculo));
     }
 
     /** @return null se a locacao nao existe (ou e de outra empresa) */
     @Transactional
     public LocacaoResponse atualizar(Long id, LocacaoRequest r) {
         Long empresaId = contexto.empresaId();
-        Locacao banco = locacaoRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
+        Locacao banco = locacaoRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
         if (banco == null) {
             return null;
         }
         validarDados(r);
-        Cliente cliente = clienteRepository.findByIdAndEmpresaId(r.cliente(), empresaId)
+        Cliente cliente = clienteRepository.findByIdAndEmpresa_Id(r.cliente(), empresaId)
                 .orElseThrow(() -> new IllegalArgumentException("Cliente nao encontrado!"));
 
         Long idAtual = banco.getVeiculo() == null ? null : banco.getVeiculo().getId();
@@ -107,7 +107,7 @@ public class LocacaoService {
     @Transactional
     public boolean excluir(Long id) {
         Long empresaId = contexto.empresaId();
-        Locacao banco = locacaoRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
+        Locacao banco = locacaoRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
         if (banco == null) {
             return false;
         }
@@ -127,7 +127,7 @@ public class LocacaoService {
     @Transactional
     public DevolucaoResponse devolver(Long id, Integer quilometragemFinal) {
         Long empresaId = contexto.empresaId();
-        Locacao locacao = locacaoRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
+        Locacao locacao = locacaoRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
         if (locacao == null) {
             return null;
         }
@@ -212,14 +212,15 @@ public class LocacaoService {
         nova.setDataFim(req.dataFim());
         nova.setValorTotal(veiculo.getValorDiaria() * dias);
         nova.setCliente(cliente);
-        return new LocacaoResponse(abrirLocacao(nova, veiculo, veiculo.getEmpresaId()));
+        return new LocacaoResponse(abrirLocacao(nova, veiculo));
     }
 
     // ------------------------------------------------------------------ apoio
 
-    private Locacao abrirLocacao(Locacao nova, Veiculo veiculo, Long empresaId) {
+    private Locacao abrirLocacao(Locacao nova, Veiculo veiculo) {
         nova.setVeiculo(veiculo);
-        nova.setEmpresaId(empresaId);
+        // a locacao pertence a mesma empresa do veiculo alugado
+        nova.setEmpresa(veiculo.getEmpresa());
         nova.setStatus(EnumStatusLocacao.EM_ANDAMENTO);
 
         veiculo.setStatus(EnumStatusVeiculo.ALUGADO);

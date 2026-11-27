@@ -38,7 +38,7 @@ public class CpfDuplicidade {
     public boolean clienteJaTem(String cpf, Long idClienteAtual, Long empresaId) {
         String alvo = digitos(cpf);
         return clienteRepository.findAll().stream()
-                .filter(c -> Objects.equals(c.getEmpresaId(), empresaId))
+                .filter(c -> Objects.equals(c.getEmpresa() != null ? c.getEmpresa().getId() : null, empresaId))
                 .filter(c -> idClienteAtual == null || !idClienteAtual.equals(c.getId()))
                 .anyMatch(c -> alvo.equals(digitos(c.getCpf())));
     }

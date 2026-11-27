@@ -18,7 +18,7 @@ public record UsuarioLogado(Long id, String email, CPF cpf,
                 usuario.getId(),
                 usuario.getEmail(),
                 usuario.getCpf(),
-                usuario.getEmpresaId(),
+                usuario.getEmpresa() != null ? usuario.getEmpresa().getId() : null,
                 List.of(new SimpleGrantedAuthority(usuario.getRole()))
         );
     }

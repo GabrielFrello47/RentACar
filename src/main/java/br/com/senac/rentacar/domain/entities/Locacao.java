@@ -31,7 +31,11 @@ public class Locacao {
     public Veiculo veiculo;
 
     // multilocacao: empresa dona da locacao (a mesma do veiculo alugado)
-    public Long empresaId;
+    @ManyToOne
+    @JoinColumn(name = "empresa_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    public Empresa empresa;
 
     // definido pelo sistema (null = locacao antiga, anterior ao controle de status)
     @Enumerated(EnumType.STRING)

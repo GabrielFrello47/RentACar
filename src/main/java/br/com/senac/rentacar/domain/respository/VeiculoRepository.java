@@ -18,20 +18,20 @@ public interface VeiculoRepository extends JpaRepository<Veiculo, Long> {
 
     boolean existsByCategoria_Id(Long categoriaId);
 
-    List<Veiculo> findByEmpresaId(Long empresaId);
+    List<Veiculo> findByEmpresa_Id(Long empresaId);
 
-    List<Veiculo> findByEmpresaIdAndStatus(Long empresaId, EnumStatusVeiculo status);
+    List<Veiculo> findByEmpresa_IdAndStatus(Long empresaId, EnumStatusVeiculo status);
 
-    Optional<Veiculo> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Veiculo> findByIdAndEmpresa_Id(Long id, Long empresaId);
 
-    Optional<Veiculo> findFirstByPlacaIgnoreCaseAndEmpresaId(String placa, Long empresaId);
+    Optional<Veiculo> findFirstByPlacaIgnoreCaseAndEmpresa_Id(String placa, Long empresaId);
 
     // vitrine publica e area do cliente: veiculos de todas as lojas
     List<Veiculo> findByStatus(EnumStatusVeiculo status);
 
     // trava a linha: duas locacoes simultaneas do mesmo veiculo nao passam juntas pela regra de disponibilidade
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select v from Veiculo v where v.id = :id and v.empresaId = :empresaId")
+    @Query("select v from Veiculo v where v.id = :id and v.empresa.id = :empresaId")
     Optional<Veiculo> buscarParaAtualizar(@Param("id") Long id, @Param("empresaId") Long empresaId);
 
     // usado so no fluxo do cliente do site (o veiculo pode ser de qualquer loja)

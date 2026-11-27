@@ -1,10 +1,6 @@
 package br.com.senac.rentacar.domain.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.util.ArrayList;
@@ -29,7 +25,11 @@ public class Cliente {
     public String email;
 
     // multilocacao: empresa dona do cadastro (null = cliente que se cadastrou sozinho pelo site)
-    public Long empresaId;
+    @ManyToOne
+    @JoinColumn(name = "empresa_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    public Empresa empresa;
 
     // lado "um" da relacao: um cliente tem varias locacoes (o dono da FK e Locacao.cliente)
     @OneToMany(mappedBy = "cliente")

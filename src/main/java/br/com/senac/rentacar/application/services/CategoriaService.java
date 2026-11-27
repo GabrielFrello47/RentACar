@@ -24,12 +24,12 @@ public class CategoriaService {
     private ContextoUsuario contexto;
 
     public List<CategoriaResponse> listar() {
-        return categoriaRepository.findByEmpresaId(contexto.empresaId()).stream().map(CategoriaResponse::new).toList();
+        return categoriaRepository.findByEmpresa_Id(contexto.empresaId()).stream().map(CategoriaResponse::new).toList();
     }
 
     /** @return null se a categoria nao existe (ou e de outra empresa) */
     public CategoriaResponse buscar(Long id) {
-        return categoriaRepository.findByIdAndEmpresaId(id, contexto.empresaId()).map(CategoriaResponse::new).orElse(null);
+        return categoriaRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).map(CategoriaResponse::new).orElse(null);
     }
 
     @Transactional
@@ -40,7 +40,7 @@ public class CategoriaService {
         Categoria nova = new Categoria();
         nova.setNome(r.nome().trim());
         nova.setDescricao(r.descricao());
-        nova.setEmpresaId(empresaId);
+        nova.setEmpresa(contexto.empresa());
         return new CategoriaResponse(categoriaRepository.save(nova));
     }
 
@@ -48,7 +48,7 @@ public class CategoriaService {
     @Transactional
     public CategoriaResponse atualizar(Long id, CategoriaRequest r) {
         Long empresaId = contexto.empresaId();
-        Categoria banco = categoriaRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
+        Categoria banco = categoriaRepository.findByIdAndEmpresa_Id(id, empresaId).orElse(null);
         if (banco == null) {
             return null;
         }
@@ -62,7 +62,7 @@ public class CategoriaService {
     /** @return false se a categoria nao existe (ou e de outra empresa) */
     @Transactional
     public boolean excluir(Long id) {
-        Categoria banco = categoriaRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
+        Categoria banco = categoriaRepository.findByIdAndEmpresa_Id(id, contexto.empresaId()).orElse(null);
         if (banco == null) {
             return false;
         }
@@ -77,7 +77,7 @@ public class CategoriaService {
         if (r == null || r.nome() == null || r.nome().isBlank()) {
             throw new IllegalArgumentException("Informe o nome da categoria!");
         }
-        var existente = categoriaRepository.findFirstByNomeIgnoreCaseAndEmpresaId(r.nome().trim(), empresaId).orElse(null);
+        var existente = categoriaRepository.findFirstByNomeIgnoreCaseAndEmpresa_Id(r.nome().trim(), empresaId).orElse(null);
         if (existente != null && !existente.getId().equals(idAtual)) {
             throw new IllegalArgumentException("Ja existe uma categoria com este nome!");
         }

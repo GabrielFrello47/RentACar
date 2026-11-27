@@ -11,9 +11,9 @@ import java.util.Optional;
 @Repository
 public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
 
-    List<Categoria> findByEmpresaId(Long empresaId);
+    List<Categoria> findByEmpresa_Id(Long empresaId);
 
-    Optional<Categoria> findByIdAndEmpresaId(Long id, Long empresaId);
+    Optional<Categoria> findByIdAndEmpresa_Id(Long id, Long empresaId);
 
-    Optional<Categoria> findFirstByNomeIgnoreCaseAndEmpresaId(String nome, Long empresaId);
+    Optional<Categoria> findFirstByNomeIgnoreCaseAndEmpresa_Id(String nome, Long empresaId);
 }
