@@ -10,7 +10,7 @@ export default function Header() {
     const dispatch = useDispatch();
     const router = useRouter();
 
-    // apaga os cookies da sessao e volta para o login
+    // limpa a sessao na store do Redux e volta para o login
     const sair = () => {
       dispatch(logout());
       router.push("/login");

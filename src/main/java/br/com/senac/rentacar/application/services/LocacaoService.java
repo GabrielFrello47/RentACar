@@ -1,6 +1,10 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.DTOs.AlugarRequest;
 import br.com.senac.rentacar.application.DTOs.DevolucaoResponse;
+import br.com.senac.rentacar.application.DTOs.LocacaoRequest;
+import br.com.senac.rentacar.application.DTOs.LocacaoResponse;
+import br.com.senac.rentacar.domain.entities.Cliente;
 import br.com.senac.rentacar.domain.entities.EnumStatusLocacao;
 import br.com.senac.rentacar.domain.entities.EnumStatusVeiculo;
 import br.com.senac.rentacar.domain.entities.Locacao;
@@ -13,23 +17,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class LocacaoService {
 
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager em;
-
-    /**
-     * Busca o veiculo com trava (FOR UPDATE) e RELE o estado do banco: se o veiculo ja tinha sido carregado
-     * nesta requisicao (cache do Hibernate), sem o refresh a checagem de disponibilidade usaria o status velho
-     * e duas locacoes simultaneas do mesmo carro passariam.
-     */
-    private java.util.Optional<Veiculo> travarVeiculo(Long id) {
-        java.util.Optional<Veiculo> v = veiculoRepository.buscarParaAtualizar(id);
-        v.ifPresent(em::refresh);
-        return v;
-    }
 
     @Autowired
     private LocacaoRepository locacaoRepository;
@@ -43,61 +39,80 @@ public class LocacaoService {
     @Autowired
     private VeiculoService veiculoService;
 
+    @Autowired
+    private ContextoUsuario contexto;
+
+    // ------------------------------------------------------------------ consultas (sempre da empresa do usuario)
+
+    public List<LocacaoResponse> listar() {
+        return locacaoRepository.findByEmpresaId(contexto.empresaId()).stream().map(LocacaoResponse::new).toList();
+    }
+
+    /** @return null se a locacao nao existe (ou e de outra empresa) */
+    public LocacaoResponse buscar(Long id) {
+        return locacaoRepository.findByIdAndEmpresaId(id, contexto.empresaId()).map(LocacaoResponse::new).orElse(null);
+    }
+
+    // ------------------------------------------------------------------ painel (atendente / admin)
+
     /**
      * REGRA CENTRAL: veiculo com status EM_MANUTENCAO ou ALUGADO nao pode ser usado em nova locacao.
      * Ao criar, o veiculo passa a ALUGADO.
      */
     @Transactional
-    public Locacao criar(Locacao dados) {
-        validarDados(dados);
-        Veiculo veiculo = exigirVeiculoDisponivel(dados.getVeiculo());
+    public LocacaoResponse criar(LocacaoRequest r) {
+        Long empresaId = contexto.empresaId();
+        validarDados(r);
+        Cliente cliente = clienteRepository.findByIdAndEmpresaId(r.cliente(), empresaId)
+                .orElseThrow(() -> new IllegalArgumentException("Cliente nao encontrado!"));
+        Veiculo veiculo = exigirVeiculoDisponivel(travarVeiculoDaEmpresa(r.veiculo(), empresaId));
 
         Locacao nova = new Locacao();
-        copiarDados(dados, nova);
-        nova.setStatus(EnumStatusLocacao.EM_ANDAMENTO);
-
-        veiculo.setStatus(EnumStatusVeiculo.ALUGADO);
-        veiculoRepository.save(veiculo);
-
-        return locacaoRepository.save(nova);
+        copiarDados(r, nova);
+        nova.setCliente(cliente);
+        return new LocacaoResponse(abrirLocacao(nova, veiculo, empresaId));
     }
 
-    /** @return null se a locacao nao existe */
+    /** @return null se a locacao nao existe (ou e de outra empresa) */
     @Transactional
-    public Locacao atualizar(Long id, Locacao dados) {
-        Locacao banco = locacaoRepository.findById(id).orElse(null);
+    public LocacaoResponse atualizar(Long id, LocacaoRequest r) {
+        Long empresaId = contexto.empresaId();
+        Locacao banco = locacaoRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
         if (banco == null) {
             return null;
         }
-        validarDados(dados);
+        validarDados(r);
+        Cliente cliente = clienteRepository.findByIdAndEmpresaId(r.cliente(), empresaId)
+                .orElseThrow(() -> new IllegalArgumentException("Cliente nao encontrado!"));
 
-        Long idNovo = idDoVeiculo(dados.getVeiculo());
-        Long idAtual = banco.getVeiculo() == null ? null : idDoVeiculo(banco.getVeiculo());
-
-        if (!idNovo.equals(idAtual)) {
+        Long idAtual = banco.getVeiculo() == null ? null : banco.getVeiculo().getId();
+        if (!r.veiculo().equals(idAtual)) {
             if (!banco.emAndamento()) {
                 throw new IllegalArgumentException("Locacao finalizada nao pode trocar de veiculo!");
             }
             // troca de veiculo numa locacao em andamento: o novo tambem precisa estar disponivel
-            Veiculo novo = exigirVeiculoDisponivel(dados.getVeiculo());
+            Veiculo novo = exigirVeiculoDisponivel(travarVeiculoDaEmpresa(r.veiculo(), empresaId));
             novo.setStatus(EnumStatusVeiculo.ALUGADO);
             veiculoRepository.save(novo);
-            liberarVeiculo(banco.getVeiculo());
+            liberarVeiculo(idAtual, empresaId);
+            banco.setVeiculo(novo);
         }
 
-        copiarDados(dados, banco);
-        return locacaoRepository.save(banco);
+        banco.setCliente(cliente);
+        copiarDados(r, banco);
+        return new LocacaoResponse(locacaoRepository.save(banco));
     }
 
-    /** @return false se a locacao nao existe */
+    /** @return false se a locacao nao existe (ou e de outra empresa) */
     @Transactional
     public boolean excluir(Long id) {
-        Locacao banco = locacaoRepository.findById(id).orElse(null);
+        Long empresaId = contexto.empresaId();
+        Locacao banco = locacaoRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
         if (banco == null) {
             return false;
         }
         if (banco.emAndamento()) {
-            liberarVeiculo(banco.getVeiculo());
+            liberarVeiculo(banco.getVeiculo().getId(), empresaId);
         }
         locacaoRepository.delete(banco);
         return true;
@@ -107,11 +122,12 @@ public class LocacaoService {
      * Devolucao: finaliza a locacao, libera o veiculo, atualiza a quilometragem e
      * DIFERENCIAL: avisa se o veiculo passou do limite de km desde a ultima revisao.
      *
-     * @return null se a locacao nao existe
+     * @return null se a locacao nao existe (ou e de outra empresa)
      */
     @Transactional
     public DevolucaoResponse devolver(Long id, Integer quilometragemFinal) {
-        Locacao locacao = locacaoRepository.findById(id).orElse(null);
+        Long empresaId = contexto.empresaId();
+        Locacao locacao = locacaoRepository.findByIdAndEmpresaId(id, empresaId).orElse(null);
         if (locacao == null) {
             return null;
         }
@@ -122,7 +138,7 @@ public class LocacaoService {
             throw new IllegalArgumentException("Informe a quilometragem final do veiculo!");
         }
 
-        Veiculo veiculo = travarVeiculo(idDoVeiculo(locacao.getVeiculo()))
+        Veiculo veiculo = travarVeiculoDaEmpresa(locacao.getVeiculo().getId(), empresaId)
                 .orElseThrow(() -> new IllegalArgumentException("Veiculo da locacao nao encontrado!"));
 
         if (quilometragemFinal < veiculo.getQuilometragem()) {
@@ -156,13 +172,81 @@ public class LocacaoService {
                 desdeRevisao, limite, alerta, mensagem);
     }
 
+    // ------------------------------------------------------------------ area do cliente (ROLE_CLIENTE)
+
+    /** As locacoes do proprio cliente (identificado pelo e-mail do login). */
+    public List<LocacaoResponse> listarDoCliente(String emailCliente) {
+        return clienteRepository.findFirstByEmailIgnoreCase(emailCliente)
+                .map(c -> locacaoRepository.findByCliente_IdOrderByIdDesc(c.getId()).stream().map(LocacaoResponse::new).toList())
+                .orElse(List.of());
+    }
+
+    /**
+     * O cliente aluga pelo site: o servidor calcula o valor (diaria x dias) e a locacao fica na empresa
+     * dona do veiculo escolhido. A regra de veiculo indisponivel continua valendo.
+     */
+    @Transactional
+    public LocacaoResponse alugarComoCliente(String emailCliente, AlugarRequest req) {
+        Cliente cliente = clienteRepository.findFirstByEmailIgnoreCase(emailCliente).orElse(null);
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cadastro de cliente nao encontrado!");
+        }
+        if (req == null || req.veiculoId() == null || req.dataInicio() == null || req.dataFim() == null) {
+            throw new IllegalArgumentException("Informe o veiculo e as datas!");
+        }
+        if (req.dataInicio().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("A data de inicio nao pode ser no passado!");
+        }
+        if (req.dataFim().isBefore(req.dataInicio())) {
+            throw new IllegalArgumentException("A data de fim nao pode ser anterior a data de inicio!");
+        }
+        long dias = Math.max(1, ChronoUnit.DAYS.between(req.dataInicio(), req.dataFim()));
+        if (dias > 365) {
+            throw new IllegalArgumentException("O periodo maximo de locacao pelo site e de 365 dias!");
+        }
+
+        Veiculo veiculo = exigirVeiculoDisponivel(travarVeiculo(veiculoRepository.buscarParaAtualizar(req.veiculoId())));
+
+        Locacao nova = new Locacao();
+        nova.setDataInicio(req.dataInicio());
+        nova.setDataFim(req.dataFim());
+        nova.setValorTotal(veiculo.getValorDiaria() * dias);
+        nova.setCliente(cliente);
+        return new LocacaoResponse(abrirLocacao(nova, veiculo, veiculo.getEmpresaId()));
+    }
+
     // ------------------------------------------------------------------ apoio
 
-    private void liberarVeiculo(String idTexto) {
-        if (idTexto == null) {
+    private Locacao abrirLocacao(Locacao nova, Veiculo veiculo, Long empresaId) {
+        nova.setVeiculo(veiculo);
+        nova.setEmpresaId(empresaId);
+        nova.setStatus(EnumStatusLocacao.EM_ANDAMENTO);
+
+        veiculo.setStatus(EnumStatusVeiculo.ALUGADO);
+        veiculoRepository.save(veiculo);
+
+        return locacaoRepository.save(nova);
+    }
+
+    /**
+     * Busca o veiculo com trava (FOR UPDATE) e RELE o estado do banco: se o veiculo ja tinha sido carregado
+     * nesta requisicao (cache do Hibernate), sem o refresh a checagem de disponibilidade usaria o status velho
+     * e duas locacoes simultaneas do mesmo carro passariam.
+     */
+    private Optional<Veiculo> travarVeiculo(Optional<Veiculo> veiculo) {
+        veiculo.ifPresent(em::refresh);
+        return veiculo;
+    }
+
+    private Optional<Veiculo> travarVeiculoDaEmpresa(Long veiculoId, Long empresaId) {
+        return travarVeiculo(veiculoRepository.buscarParaAtualizar(veiculoId, empresaId));
+    }
+
+    private void liberarVeiculo(Long veiculoId, Long empresaId) {
+        if (veiculoId == null) {
             return;
         }
-        travarVeiculo(idDoVeiculo(idTexto)).ifPresent(v -> {
+        travarVeiculoDaEmpresa(veiculoId, empresaId).ifPresent(v -> {
             if (v.getStatus() == EnumStatusVeiculo.ALUGADO) {
                 v.setStatus(EnumStatusVeiculo.DISPONIVEL);
                 veiculoRepository.save(v);
@@ -170,9 +254,8 @@ public class LocacaoService {
         });
     }
 
-    private Veiculo exigirVeiculoDisponivel(String idTexto) {
-        Veiculo veiculo = travarVeiculo(idDoVeiculo(idTexto))
-                .orElseThrow(() -> new IllegalArgumentException("Veiculo nao encontrado!"));
+    private Veiculo exigirVeiculoDisponivel(Optional<Veiculo> encontrado) {
+        Veiculo veiculo = encontrado.orElseThrow(() -> new IllegalArgumentException("Veiculo nao encontrado!"));
 
         if (veiculo.getStatus() != EnumStatusVeiculo.DISPONIVEL) {
             String motivo = veiculo.getStatus() == EnumStatusVeiculo.EM_MANUTENCAO ? "Em Manutencao" : "Alugado";
@@ -186,44 +269,24 @@ public class LocacaoService {
         return veiculo;
     }
 
-    private Long idDoVeiculo(String texto) {
-        try {
-            return Long.valueOf(texto.trim());
-        } catch (NumberFormatException | NullPointerException e) {
-            throw new IllegalArgumentException("Veiculo invalido!");
-        }
+    private void copiarDados(LocacaoRequest origem, Locacao destino) {
+        destino.setDataInicio(origem.dataInicio());
+        destino.setDataFim(origem.dataFim());
+        destino.setValorTotal(origem.valorTotal());
     }
 
-    private void copiarDados(Locacao origem, Locacao destino) {
-        destino.setDataInicio(origem.getDataInicio());
-        destino.setDataFim(origem.getDataFim());
-        destino.setValorTotal(origem.getValorTotal());
-        destino.setCliente(origem.getCliente().trim());
-        destino.setVeiculo(origem.getVeiculo().trim());
-    }
-
-    private void validarDados(Locacao locacao) {
-        if (locacao == null || locacao.getDataInicio() == null || locacao.getDataFim() == null) {
+    private void validarDados(LocacaoRequest r) {
+        if (r == null || r.dataInicio() == null || r.dataFim() == null) {
             throw new IllegalArgumentException("Informe a data de inicio e a data de fim!");
         }
-        if (locacao.getDataFim().isBefore(locacao.getDataInicio())) {
+        if (r.dataFim().isBefore(r.dataInicio())) {
             throw new IllegalArgumentException("A data de fim nao pode ser anterior a data de inicio!");
         }
-        if (locacao.getValorTotal() == null || locacao.getValorTotal() < 0) {
+        if (r.valorTotal() == null || r.valorTotal() < 0) {
             throw new IllegalArgumentException("Informe um valor total valido!");
         }
-        if (locacao.getCliente() == null || locacao.getCliente().isBlank()
-                || locacao.getVeiculo() == null || locacao.getVeiculo().isBlank()) {
+        if (r.cliente() == null || r.veiculo() == null) {
             throw new IllegalArgumentException("Selecione o cliente e o veiculo!");
-        }
-        Long idCliente;
-        try {
-            idCliente = Long.valueOf(locacao.getCliente().trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Cliente invalido!");
-        }
-        if (!clienteRepository.existsById(idCliente)) {
-            throw new IllegalArgumentException("Cliente nao encontrado!");
         }
     }
 }

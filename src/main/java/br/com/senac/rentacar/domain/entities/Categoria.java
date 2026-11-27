@@ -3,6 +3,9 @@ package br.com.senac.rentacar.domain.entities;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Data
 @NoArgsConstructor
@@ -17,4 +20,13 @@ public class Categoria {
     private String nome;
 
     private String descricao;
+
+    // multilocacao: empresa dona da categoria
+    private Long empresaId;
+
+    // lado "um" da relacao: uma categoria tem varios veiculos (o dono da FK e Veiculo.categoria)
+    @OneToMany(mappedBy = "categoria")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<Veiculo> veiculos = new ArrayList<>();
 }

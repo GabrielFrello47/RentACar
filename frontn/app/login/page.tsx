@@ -6,7 +6,6 @@ import { useDispatch } from "react-redux";
 import { login } from "../redux/slices/authSlice";
 import { loginBack } from "../services/authService";
 import { buscarUsuarioLogado } from "../services/usuarioService";
-import { salvarToken, limparSessao } from "../services/sessaoCookies";
 import { mensagemDeErro } from "../services/api";
 
 export default function Login(){
@@ -23,11 +22,10 @@ export default function Login(){
         try {
             const loginResposta = await loginBack(emailTela, senhaTela);
 
-            // o token vai para o COOKIE antes de pedir os dados do usuario (o interceptor do axios le o cookie)
-            salvarToken(loginResposta.token);
+            // o token ainda nao esta na store: vai explicito para buscar os dados do usuario
+            const usuarioLogado = await buscarUsuarioLogado(loginResposta.token);
 
-            const usuarioLogado = await buscarUsuarioLogado();
-
+            // token e usuario passam a viver SO na store do Redux
             dispatch(login({ token: loginResposta.token, usuario: { ...usuarioLogado } }));
             // cada perfil vai para a sua area: cliente (vindo do botao "Alugar" da landing page) ou atendente/admin
             if (usuarioLogado.role === "ROLE_CLIENTE") {
@@ -37,7 +35,6 @@ export default function Login(){
                 router.push("/home");
             }
         } catch (err) {
-            limparSessao();
             console.error(err);
             alert(mensagemDeErro(err, "Login ou senha inválidos"));
         }
@@ -84,6 +81,11 @@ export default function Login(){
                         Entrar
                     </button>
                 </form>
+                <p className="text-center text-sm text-[#9B958B]">
+                    <Link href="/esqueci-senha" className="font-medium text-[#FF7A2E] hover:underline">
+                        Esqueci minha senha
+                    </Link>
+                </p>
                 <p className="text-center text-sm text-[#9B958B]">
                     Ainda não tem conta?{" "}
                     <button

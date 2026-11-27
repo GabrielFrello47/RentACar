@@ -1,10 +1,13 @@
 "use client";
 
 import { Veiculo } from "@/app/types/veiculo";
-import { buscarListaVeiculos, deletarVeiculo, registrarRevisao } from "@/app/services/veiculoService";
+import { deletarVeiculo, registrarRevisao } from "@/app/services/veiculoService";
 import { mensagemDeErro } from "@/app/services/api";
+import { AppDispatch, RootState } from "@/app/redux/store";
+import { carregarVeiculos, definirFiltroStatus, FiltroStatus } from "@/app/redux/slices/veiculosSlice";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 
 const rotuloStatus: Record<string, string> = {
     DISPONIVEL: "Disponível",
@@ -20,22 +23,21 @@ const corStatus: Record<string, string> = {
 
 export default function Veiculos(){
 
-    const [veiculos,setVeiculos] = useState<Veiculo[]>([]);
+    // lista e filtro de situacao vivem na store do Redux (slice "veiculos")
+    const dispatch = useDispatch<AppDispatch>();
+    const lista = useSelector((state: RootState) => state.veiculos.lista);
+    const filtroStatus = useSelector((state: RootState) => state.veiculos.filtroStatus);
+    const veiculos = filtroStatus === "TODOS" ? lista : lista.filter((v) => v.status === filtroStatus);
 
     // contador usado para recarregar a lista depois de excluir/alterar
     const [versao,setVersao] = useState(0);
     const carregarDados = () => setVersao(v => v + 1);
 
     useEffect(()=>{
-        const carregar = async ()=>{
-            try {
-                setVeiculos(await buscarListaVeiculos());
-            } catch (error) {
-                alert(mensagemDeErro(error, "Erro ao carregar dados!"));
-            }
-        };
-        carregar();
-    },[versao]);
+        dispatch(carregarVeiculos())
+            .unwrap()
+            .catch((mensagem) => alert(mensagem ?? "Erro ao carregar dados!"));
+    },[dispatch, versao]);
 
     const handleDeletar = async (id: number) => {
 
@@ -68,6 +70,17 @@ export default function Veiculos(){
                 <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
                     Gestao de veiculos
                 </h1>
+                <select
+                    value={filtroStatus}
+                    onChange={(e) => dispatch(definirFiltroStatus(e.target.value as FiltroStatus))}
+                    className="px-3 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm rounded-lg"
+                    aria-label="Filtrar por situação"
+                >
+                    <option value="TODOS">Todas as situações</option>
+                    <option value="DISPONIVEL">Disponível</option>
+                    <option value="ALUGADO">Alugado</option>
+                    <option value="EM_MANUTENCAO">Em Manutenção</option>
+                </select>
                 <Link href="/veiculos/novo" className="inline-flex items-center justify-center px-4 py-2.5 bg-[#E8590C] hover:bg-[#C94A08] text-white font-medium text-sm rounded-lg shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#E8590C] focus:ring-offset-2">
                     Novo Veículo
                 </Link>

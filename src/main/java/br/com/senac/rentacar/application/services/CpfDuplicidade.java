@@ -1,9 +1,12 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 import br.com.senac.rentacar.domain.respository.ClienteRepository;
 import br.com.senac.rentacar.domain.respository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.util.Objects;
 
 /**
  * Confere se um CPF ja esta em uso. Compara so os digitos, entao "529.982.247-25" e "52998224725"
@@ -26,15 +29,16 @@ public class CpfDuplicidade {
     public boolean usuarioJaTem(String cpf, Long idUsuarioAtual) {
         String alvo = digitos(cpf);
         return usuarioRepository.findAll().stream()
-                .filter(u -> u.getStatus() != br.com.senac.rentacar.domain.entities.EnumStatusUsuario.EXCLUIDO)
+                .filter(u -> u.getStatus() != EnumStatusUsuario.EXCLUIDO)
                 .filter(u -> idUsuarioAtual == null || !idUsuarioAtual.equals(u.getId()))
                 .anyMatch(u -> alvo.equals(digitos(String.valueOf(u.getCpf()))));
     }
 
-    /** Ja existe outro cliente com este CPF? */
-    public boolean clienteJaTem(String cpf, Long idClienteAtual) {
+    /** Ja existe outro cliente com este CPF na mesma empresa (empresaId null = clientes do site)? */
+    public boolean clienteJaTem(String cpf, Long idClienteAtual, Long empresaId) {
         String alvo = digitos(cpf);
         return clienteRepository.findAll().stream()
+                .filter(c -> Objects.equals(c.getEmpresaId(), empresaId))
                 .filter(c -> idClienteAtual == null || !idClienteAtual.equals(c.getId()))
                 .anyMatch(c -> alvo.equals(digitos(c.getCpf())));
     }

@@ -20,7 +20,6 @@ export default function AreaCliente() {
     const router = useRouter();
     const dispatch = useDispatch();
     const usuario = useSelector((state: RootState) => state.auth.usuario);
-    const carregado = useSelector((state: RootState) => state.auth.carregado);
 
     const [veiculos, setVeiculos] = useState<VeiculoPublico[]>([]);
     const [locacoes, setLocacoes] = useState<MinhaLocacao[]>([]);
@@ -31,13 +30,12 @@ export default function AreaCliente() {
 
     // so cliente logado entra aqui
     useEffect(() => {
-        if (!carregado) return;
         if (usuario == null) router.replace("/login");
         else if (usuario.role !== "ROLE_CLIENTE") router.replace("/home");
-    }, [carregado, usuario, router]);
+    }, [usuario, router]);
 
     useEffect(() => {
-        if (!carregado || usuario?.role !== "ROLE_CLIENTE") return;
+        if (usuario?.role !== "ROLE_CLIENTE") return;
         const carregar = async () => {
             try {
                 const lista = await buscarVeiculosPublicos();
@@ -50,9 +48,9 @@ export default function AreaCliente() {
             }
         };
         carregar();
-    }, [carregado, usuario]);
+    }, [usuario]);
 
-    if (!carregado || usuario?.role !== "ROLE_CLIENTE") {
+    if (usuario?.role !== "ROLE_CLIENTE") {
         return <div className="min-h-screen flex items-center justify-center bg-[#1A1917] text-sm text-[#9B958B]">Carregando...</div>;
     }
 

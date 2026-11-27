@@ -1,18 +1,32 @@
 'use client'
 
 import axios, { isAxiosError } from "axios";
-import { lerToken, limparSessao } from "./sessaoCookies";
+import { logout } from "../redux/slices/authSlice";
 
 const api = axios.create({
     baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
 });
 
-// Toda requisicao leva o token que esta no COOKIE (antes o token era descartado no login).
+// So o que os interceptores precisam da store (evita o ciclo de imports api <-> store).
+interface StoreAuth {
+    getState: () => { auth: { token: string } };
+    dispatch: (acao: ReturnType<typeof logout>) => unknown;
+}
+
+let storeAuth: StoreAuth | null = null;
+
+/** Chamada uma vez por redux/store.ts: liga os interceptores a store do Redux. */
+export function conectarStore(store: StoreAuth) {
+    storeAuth = store;
+}
+
+// Interceptor de REQUISICAO: injeta o token JWT, buscado da STORE do Redux, em toda requisicao.
+// (se a chamada ja traz o header Authorization, como no login, ele e respeitado)
 api.interceptors.request.use(
     (config) => {
-        const token = lerToken();
+        const token = storeAuth?.getState().auth.token;
 
-        if (token) {
+        if (token && !config.headers.Authorization) {
             config.headers.Authorization = `Bearer ${token}`;
         }
 
@@ -20,17 +34,13 @@ api.interceptors.request.use(
     }
 );
 
-// Token vencido/invalido (401): limpa os cookies e volta para o login.
+// Interceptor de RESPOSTA: 401 (token vencido/invalido) -> despacha o logout no Redux.
+// A tela de login aparece sozinha porque o layout renderiza condicionalmente pelo estado de auth.
 api.interceptors.response.use(
     (resposta) => resposta,
     (erro) => {
-        if (isAxiosError(erro) && erro.response?.status === 401 && typeof window !== "undefined") {
-            limparSessao();
-            if (!window.location.pathname.startsWith("/login")) {
-                // recarga completa de proposito: zera o estado do Redux junto com os cookies
-                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                window.location.assign("/login");
-            }
+        if (isAxiosError(erro) && erro.response?.status === 401) {
+            storeAuth?.dispatch(logout());
         }
         return Promise.reject(erro);
     }

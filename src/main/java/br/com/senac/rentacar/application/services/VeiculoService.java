@@ -1,10 +1,12 @@
 package br.com.senac.rentacar.application.services;
 
+import br.com.senac.rentacar.application.DTOs.VeiculoPublicoResponse;
 import br.com.senac.rentacar.application.DTOs.VeiculoRequest;
 import br.com.senac.rentacar.application.DTOs.VeiculoResponse;
 import br.com.senac.rentacar.domain.entities.EnumStatusVeiculo;
 import br.com.senac.rentacar.domain.entities.Veiculo;
 import br.com.senac.rentacar.domain.respository.CategoriaRepository;
+import br.com.senac.rentacar.domain.respository.LocacaoRepository;
 import br.com.senac.rentacar.domain.respository.VeiculoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +24,12 @@ public class VeiculoService {
     @Autowired
     private CategoriaRepository categoriaRepository;
 
+    @Autowired
+    private LocacaoRepository locacaoRepository;
+
+    @Autowired
+    private ContextoUsuario contexto;
+
     // Diferencial do projeto: quando km atual - km da ultima revisao chega a este valor, avisa a revisao
     @Value("${rentacar.revisao.limite-km:10000}")
     private int limiteRevisaoKm;
@@ -34,21 +42,34 @@ public class VeiculoService {
         return v.getQuilometragem() - v.getKmUltimaRevisao() >= limiteRevisaoKm;
     }
 
+    /** Lista so os veiculos da empresa do usuario logado (multilocacao). */
     public List<VeiculoResponse> listar(boolean apenasDisponiveis) {
+        Long empresaId = contexto.empresaId();
         List<Veiculo> veiculos = apenasDisponiveis
-                ? veiculoRepository.findByStatus(EnumStatusVeiculo.DISPONIVEL).stream().filter(v -> !revisaoPendente(v)).toList()
-                : veiculoRepository.findAll();
+                ? veiculoRepository.findByEmpresaIdAndStatus(empresaId, EnumStatusVeiculo.DISPONIVEL).stream().filter(v -> !revisaoPendente(v)).toList()
+                : veiculoRepository.findByEmpresaId(empresaId);
         return veiculos.stream().map(v -> new VeiculoResponse(v, limiteRevisaoKm)).toList();
     }
 
+    /** Vitrine publica (landing page): veiculos disponiveis de todas as lojas, sem dados sensiveis. */
+    public List<VeiculoPublicoResponse> listarPublicos() {
+        return veiculoRepository.findByStatus(EnumStatusVeiculo.DISPONIVEL).stream()
+                .filter(v -> !revisaoPendente(v))
+                .map(VeiculoPublicoResponse::new)
+                .toList();
+    }
+
+    /** @return null se o veiculo nao existe (ou e de outra empresa) */
     public VeiculoResponse buscar(Long id) {
-        return veiculoRepository.findById(id).map(v -> new VeiculoResponse(v, limiteRevisaoKm)).orElse(null);
+        return veiculoRepository.findByIdAndEmpresaId(id, contexto.empresaId())
+                .map(v -> new VeiculoResponse(v, limiteRevisaoKm)).orElse(null);
     }
 
     @Transactional
     public VeiculoResponse criar(VeiculoRequest r) {
+        Long empresaId = contexto.empresaId();
         validarCampos(r);
-        validarPlacaLivre(r.placa(), null);
+        validarPlacaLivre(r.placa(), null, empresaId);
 
         EnumStatusVeiculo status = r.status() == null ? EnumStatusVeiculo.DISPONIVEL : r.status();
         if (status == EnumStatusVeiculo.ALUGADO) {
@@ -56,7 +77,8 @@ public class VeiculoService {
         }
 
         Veiculo v = new Veiculo();
-        aplicarCampos(v, r);
+        aplicarCampos(v, r, empresaId);
+        v.setEmpresaId(empresaId);
         v.setStatus(status);
         int km = r.quilometragem() == null ? 0 : r.quilometragem();
         v.setQuilometragem(km);
@@ -68,15 +90,16 @@ public class VeiculoService {
         return new VeiculoResponse(veiculoRepository.save(v), limiteRevisaoKm);
     }
 
-    /** @return null se o veiculo nao existe */
+    /** @return null se o veiculo nao existe (ou e de outra empresa) */
     @Transactional
     public VeiculoResponse atualizar(Long id, VeiculoRequest r) {
-        Veiculo v = veiculoRepository.buscarParaAtualizar(id).orElse(null);
+        Long empresaId = contexto.empresaId();
+        Veiculo v = veiculoRepository.buscarParaAtualizar(id, empresaId).orElse(null);
         if (v == null) {
             return null;
         }
         validarCampos(r);
-        validarPlacaLivre(r.placa(), id);
+        validarPlacaLivre(r.placa(), id, empresaId);
 
         EnumStatusVeiculo pedido = r.status() == null ? v.getStatus() : r.status();
         if (v.getStatus() == EnumStatusVeiculo.ALUGADO && pedido != EnumStatusVeiculo.ALUGADO) {
@@ -86,7 +109,7 @@ public class VeiculoService {
             throw new IllegalArgumentException("O status Alugado e definido pelo sistema ao registrar uma locacao!");
         }
 
-        aplicarCampos(v, r);
+        aplicarCampos(v, r, empresaId);
         v.setStatus(pedido);
         if (r.quilometragem() != null) {
             if (r.quilometragem() < v.getQuilometragem()) {
@@ -102,15 +125,19 @@ public class VeiculoService {
         return new VeiculoResponse(veiculoRepository.save(v), limiteRevisaoKm);
     }
 
-    /** @return false se o veiculo nao existe */
+    /** @return false se o veiculo nao existe (ou e de outra empresa) */
     @Transactional
     public boolean excluir(Long id) {
-        Veiculo v = veiculoRepository.findById(id).orElse(null);
+        Veiculo v = veiculoRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
         if (v == null) {
             return false;
         }
         if (v.getStatus() == EnumStatusVeiculo.ALUGADO) {
             throw new IllegalArgumentException("Veiculo alugado nao pode ser excluido: registre a devolucao antes!");
+        }
+        // o historico de locacoes referencia o veiculo (chave estrangeira)
+        if (locacaoRepository.existsByVeiculo_Id(id)) {
+            throw new IllegalArgumentException("Veiculo com locacoes registradas nao pode ser excluido!");
         }
         veiculoRepository.delete(v);
         return true;
@@ -119,7 +146,7 @@ public class VeiculoService {
     /** Revisao feita: a km atual passa a ser a base do proximo alerta. */
     @Transactional
     public VeiculoResponse registrarRevisao(Long id) {
-        Veiculo v = veiculoRepository.buscarParaAtualizar(id).orElse(null);
+        Veiculo v = veiculoRepository.buscarParaAtualizar(id, contexto.empresaId()).orElse(null);
         if (v == null) {
             return null;
         }
@@ -127,13 +154,14 @@ public class VeiculoService {
         return new VeiculoResponse(veiculoRepository.save(v), limiteRevisaoKm);
     }
 
-    private void aplicarCampos(Veiculo v, VeiculoRequest r) {
+    private void aplicarCampos(Veiculo v, VeiculoRequest r, Long empresaId) {
         v.setMarca(r.marca().trim());
         v.setModelo(r.modelo().trim());
         v.setPlaca(r.placa().trim().toUpperCase());
         v.setAno(r.ano());
         v.setValorDiaria(r.valorDiaria());
-        v.setCategoria(categoriaRepository.findById(r.categoriaId())
+        // a categoria tambem precisa ser da mesma empresa
+        v.setCategoria(categoriaRepository.findByIdAndEmpresaId(r.categoriaId(), empresaId)
                 .orElseThrow(() -> new IllegalArgumentException("Categoria nao encontrada!")));
     }
 
@@ -169,8 +197,8 @@ public class VeiculoService {
         }
     }
 
-    private void validarPlacaLivre(String placa, Long idAtual) {
-        var existente = veiculoRepository.findFirstByPlacaIgnoreCase(placa.trim()).orElse(null);
+    private void validarPlacaLivre(String placa, Long idAtual, Long empresaId) {
+        var existente = veiculoRepository.findFirstByPlacaIgnoreCaseAndEmpresaId(placa.trim(), empresaId).orElse(null);
         if (existente != null && !existente.getId().equals(idAtual)) {
             throw new IllegalArgumentException("Ja existe um veiculo com esta placa!");
         }

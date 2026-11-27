@@ -21,10 +21,17 @@ public class Locacao {
 
     public Double valorTotal;
 
-    // id do cliente / id do veiculo (mantido como texto, como no projeto original)
-    public String cliente;
+    // lado "muitos" das relacoes: varias locacoes para um cliente e para um veiculo (FK nesta tabela)
+    @ManyToOne
+    @JoinColumn(name = "cliente_id")
+    public Cliente cliente;
 
-    public String veiculo;
+    @ManyToOne
+    @JoinColumn(name = "veiculo_id")
+    public Veiculo veiculo;
+
+    // multilocacao: empresa dona da locacao (a mesma do veiculo alugado)
+    public Long empresaId;
 
     // definido pelo sistema (null = locacao antiga, anterior ao controle de status)
     @Enumerated(EnumType.STRING)

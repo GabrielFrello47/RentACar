@@ -33,6 +33,8 @@ export async function salvarUsuario(usuario: Usuario): Promise<Usuario> {
     return dadosRetorno.data;
 }
 
-export async function buscarUsuarioLogado(): Promise<Usuario> {
-    return (await api.get<Usuario>("/usuarios/buscarusuariologado")).data;
+// token opcional: no login o token ainda nao esta na store, entao vai explicito no cabecalho
+export async function buscarUsuarioLogado(token?: string): Promise<Usuario> {
+    const config = token ? { headers: { Authorization: `Bearer ${token}` } } : undefined;
+    return (await api.get<Usuario>("/usuarios/buscarusuariologado", config)).data;
 }

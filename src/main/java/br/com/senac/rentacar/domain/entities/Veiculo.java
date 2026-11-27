@@ -33,6 +33,9 @@ public class Veiculo {
     // quilometragem em que foi feita a ultima revisao (base do alerta de revisao)
     public Integer kmUltimaRevisao = 0;
 
+    // multilocacao: empresa dona do veiculo
+    public Long empresaId;
+
     @ManyToOne
     @JoinColumn(name = "categoria_id")
     public Categoria categoria;

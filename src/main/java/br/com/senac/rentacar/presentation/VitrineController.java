@@ -1,8 +1,7 @@
 package br.com.senac.rentacar.presentation;
 
 import br.com.senac.rentacar.application.DTOs.VeiculoPublicoResponse;
-import br.com.senac.rentacar.domain.entities.EnumStatusVeiculo;
-import br.com.senac.rentacar.domain.respository.VeiculoRepository;
+import br.com.senac.rentacar.application.services.VeiculoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,18 +18,12 @@ import java.util.List;
 public class VitrineController {
 
     @Autowired
-    private VeiculoRepository veiculoRepository;
-
-    @Autowired
-    private br.com.senac.rentacar.application.services.VeiculoService veiculoService;
+    private VeiculoService veiculoService;
 
     @GetMapping
     @Operation(summary = "Listar veiculos disponiveis (publico)",
             description = "So veiculos DISPONIVEL; nao devolve placa nem quilometragem.")
     public ResponseEntity<List<VeiculoPublicoResponse>> listar() {
-        return ResponseEntity.ok(veiculoRepository.findByStatus(EnumStatusVeiculo.DISPONIVEL).stream()
-                .filter(v -> !veiculoService.revisaoPendente(v))
-                .map(VeiculoPublicoResponse::new)
-                .toList());
+        return ResponseEntity.ok(veiculoService.listarPublicos());
     }
 }

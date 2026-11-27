@@ -1,9 +1,10 @@
 package br.com.senac.rentacar.domain.respository;
 
-
 import br.com.senac.rentacar.domain.entities.EnumStatusUsuario;
 import br.com.senac.rentacar.domain.entities.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -19,4 +20,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario,Long> {
     Optional<Usuario> findFirstByEmailIgnoreCase(String email);
 
     List<Usuario> findByStatusNot(EnumStatusUsuario status);
+
+    // multilocacao: o painel so enxerga os usuarios da propria empresa
+    List<Usuario> findByEmpresaIdAndStatusNot(Long empresaId, EnumStatusUsuario status);
+
+    Optional<Usuario> findByIdAndEmpresaId(Long id, Long empresaId);
 }

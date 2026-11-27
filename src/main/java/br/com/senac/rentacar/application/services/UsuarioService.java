@@ -9,7 +9,7 @@ import br.com.senac.rentacar.domain.respository.UsuarioRepository;
 import br.com.senac.rentacar.domain.valueobject.CPF;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -27,6 +27,9 @@ public class UsuarioService {
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private ContextoUsuario contexto;
 
     @Autowired
     private br.com.senac.rentacar.domain.respository.ClienteRepository clienteRepository;
@@ -68,8 +71,8 @@ public class UsuarioService {
 
     public List<UsuarioResponse> listarTodosUsuariosTable(){
 
-        // usuarios excluidos (exclusao logica) nao aparecem na listagem
-        return  usuarioRepository.findByStatusNot(EnumStatusUsuario.EXCLUIDO)
+        // multilocacao: so os usuarios da empresa do logado; excluidos (exclusao logica) nao aparecem
+        return  usuarioRepository.findByEmpresaIdAndStatusNot(contexto.empresaId(), EnumStatusUsuario.EXCLUIDO)
                 .stream()
                 .map(UsuarioResponse::new)
                 .toList();
@@ -78,6 +81,7 @@ public class UsuarioService {
     /**
      * @return a resposta de sucesso, ou null se a secretKey informada nao for a do servidor.
      */
+    @Transactional
     public CriarAdminResponse criarAdmin(CriarAdminRequest criarAdminRequest) {
 
         if(!chaveValida(criarAdminRequest.secretKey())){
@@ -88,8 +92,12 @@ public class UsuarioService {
         validarEmailDisponivel(criarAdminRequest.email(), null);
         validarCpfLivre(criarAdminRequest.cpf(), null);
 
-        Usuario usuarioAdminSalvar = new Usuario(criarAdminRequest);
-        usuarioAdminSalvar.setSenha(criarAdminRequest.senha());
+        Usuario usuarioAdminSalvar = new Usuario(criarAdminRequest.nome(), criarAdminRequest.cpf(),
+                criarAdminRequest.email(), criarAdminRequest.senha(), Usuario.ROLE_ADMIN);
+        usuarioRepository.save(usuarioAdminSalvar);
+
+        // bootstrapping: o 1o administrador e o dono da propria empresa (empresaId = id dele)
+        usuarioAdminSalvar.setEmpresaId(usuarioAdminSalvar.getId());
         usuarioRepository.save(usuarioAdminSalvar);
 
         return new CriarAdminResponse(usuarioAdminSalvar.getId(),"Usuario Salvo com sucesso!");
@@ -117,7 +125,7 @@ public class UsuarioService {
         validarEmailDisponivel(req.email(), null);
         validarCpfLivre(req.cpf(), null);
         boolean clienteExiste = req.email() != null && clienteRepository.findFirstByEmailIgnoreCase(req.email().trim()).isPresent();
-        if (!clienteExiste && cpfDuplicidade.clienteJaTem(req.cpf(), null)) {
+        if (!clienteExiste && cpfDuplicidade.clienteJaTem(req.cpf(), null, null)) {
             throw new IllegalArgumentException("CPF ja cadastrado como cliente! Procure a loja para vincular o seu acesso.");
         }
 
@@ -126,7 +134,7 @@ public class UsuarioService {
         usuario.setCpf(new CPF(req.cpf()));
         usuario.setEmail(req.email());
         usuario.setSenha(req.senha());
-        usuario.setRole("ROLE_CLIENTE");
+        usuario.setRole(Usuario.ROLE_CLIENTE);
         usuarioRepository.save(usuario);
 
         if (clienteRepository.findFirstByEmailIgnoreCase(usuario.getEmail()).isEmpty()) {
@@ -141,7 +149,7 @@ public class UsuarioService {
     }
 
     public UsuarioLogado getUsuarioLogado() {
-        return (UsuarioLogado) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        return contexto.logado();
     }
 
     public UsuarioResponse salvarUsuario(UsuarioRequest usuario, Long id) {
@@ -152,14 +160,16 @@ public class UsuarioService {
             validarEmailDisponivel(usuario.email(), null);
             validarCpfLivre(usuario.cpf(), null);
 
-            Usuario usuarioBanco = new Usuario(usuario);
-            usuarioBanco.setSenha(usuario.senha());
+            Usuario usuarioBanco = new Usuario(usuario.nome(), usuario.cpf(), usuario.email(),
+                    usuario.senha(), Usuario.ROLE_USER);
+            // o usuario criado pelo admin pertence a mesma empresa dele (vem do token)
+            usuarioBanco.setEmpresaId(contexto.empresaId());
             usuarioRepository.save(usuarioBanco);
 
             return new UsuarioResponse(usuarioBanco);
         }else {
             //Usuario existente
-            Usuario usuarioBanco = usuarioRepository.findById(id).orElse(null);
+            Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
             if(usuarioBanco!= null ){
                 validarEmailDisponivel(usuario.email(), id);
                 validarCpfLivre(usuario.cpf(), id);
@@ -182,7 +192,7 @@ public class UsuarioService {
 
     public UsuarioResponse buscarPorId(Long id) {
 
-        var usuario = usuarioRepository.findById(id).orElse(null);
+        var usuario = usuarioRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
         if(usuario == null){
             return null;
         }
@@ -201,7 +211,7 @@ public class UsuarioService {
 
     public boolean atualizarStatus(EnumStatusUsuario status, Long id) {
 
-        Usuario usuarioBanco = usuarioRepository.findById(id).orElse(null);
+        Usuario usuarioBanco = usuarioRepository.findByIdAndEmpresaId(id, contexto.empresaId()).orElse(null);
         if(usuarioBanco!= null ){
             usuarioBanco.setStatus(status);
             usuarioRepository.save(usuarioBanco);
