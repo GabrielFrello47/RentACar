@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Cliente, ClienteFormProps } from "@/app/types/cliente";
 import { atualizarCliente, salvarCliente } from "@/app/services/clienteService";
 import { mensagemDeErro } from "@/app/services/api";
+import { buscarEnderecoPorCep } from "@/app/services/enderecoService";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -12,9 +13,37 @@ export default function ClienteForm({ clienteExistente }: ClienteFormProps) {
     const router = useRouter();
     const [cliente, setCliente] = useState<Cliente>(clienteExistente ?? new Cliente(null, "", "", "", ""));
 
-    const handlerChange = (campo: 'nome' | 'cpf' | 'telefone' | 'email', valor: string) => {
+    const [buscandoCep, setBuscandoCep] = useState(false);
+
+    const handlerChange = (campo: 'nome' | 'cpf' | 'telefone' | 'email' | 'cep' | 'logradouro' | 'numero' | 'bairro' | 'cidade' | 'uf', valor: string) => {
         setCliente(valorAnterior => ({ ...valorAnterior, [campo]: valor }));
     }
+
+    // Integracao externa: ao sair do campo CEP, o back consulta o ViaCEP e o endereco e preenchido sozinho
+    const handlerBuscarCep = async () => {
+        const somenteNumeros = (cliente.cep ?? "").replace(/\D/g, "");
+        if (somenteNumeros.length !== 8) {
+            return;
+        }
+        setBuscandoCep(true);
+        try {
+            const endereco = await buscarEnderecoPorCep(somenteNumeros);
+            setCliente(valorAnterior => ({
+                ...valorAnterior,
+                cep: endereco.cep,
+                logradouro: endereco.logradouro,
+                bairro: endereco.bairro,
+                cidade: endereco.cidade,
+                uf: endereco.uf,
+            }));
+        } catch (error) {
+            alert(mensagemDeErro(error, "CEP nao encontrado"));
+        } finally {
+            setBuscandoCep(false);
+        }
+    }
+
+    const classeInput = "w-full px-4 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E8590C] focus:border-transparent transition-all";
 
     const handlerSalvar = async () => {
 
@@ -114,6 +143,74 @@ export default function ClienteForm({ clienteExistente }: ClienteFormProps) {
                         onChange={(e) => handlerChange('email', e.target.value)}
                         className="w-full px-4 py-2.5 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E8590C] focus:border-transparent transition-all"
                     />
+                </div>
+                {/* Endereço: digite o CEP e saia do campo (onBlur) para buscar no ViaCEP */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
+                    <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-slate-700">
+                        CEP {buscandoCep && <span className="text-xs text-slate-400">(buscando...)</span>}
+                        </label>
+                        <input
+                            name="cep"
+                            type="text"
+                            placeholder="00000-000"
+                            value={cliente.cep ?? ""}
+                            onChange={(e) => handlerChange('cep', e.target.value)}
+                            onBlur={handlerBuscarCep}
+                            className={classeInput}
+                        />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                        <label className="block text-sm font-medium text-slate-700">Logradouro</label>
+                        <input
+                            name="logradouro"
+                            type="text"
+                            value={cliente.logradouro ?? ""}
+                            onChange={(e) => handlerChange('logradouro', e.target.value)}
+                            className={classeInput}
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-slate-700">Número</label>
+                        <input
+                            name="numero"
+                            type="text"
+                            value={cliente.numero ?? ""}
+                            onChange={(e) => handlerChange('numero', e.target.value)}
+                            className={classeInput}
+                        />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                        <label className="block text-sm font-medium text-slate-700">Bairro</label>
+                        <input
+                            name="bairro"
+                            type="text"
+                            value={cliente.bairro ?? ""}
+                            onChange={(e) => handlerChange('bairro', e.target.value)}
+                            className={classeInput}
+                        />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                        <label className="block text-sm font-medium text-slate-700">Cidade</label>
+                        <input
+                            name="cidade"
+                            type="text"
+                            value={cliente.cidade ?? ""}
+                            onChange={(e) => handlerChange('cidade', e.target.value)}
+                            className={classeInput}
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-slate-700">UF</label>
+                        <input
+                            name="uf"
+                            type="text"
+                            maxLength={2}
+                            value={cliente.uf ?? ""}
+                            onChange={(e) => handlerChange('uf', e.target.value.toUpperCase())}
+                            className={classeInput}
+                        />
+                    </div>
                 </div>
                 {/* Área dos botões: lado a lado (flex), alinhados à direita (justify-end), com espaço entre eles (gap-3) */}
                 <div className="flex items-center justify-end gap-3 mt-8">

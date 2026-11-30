@@ -87,6 +87,12 @@ public class ClienteService implements IClienteService {
         destino.setCpf(origem.cpf());
         destino.setTelefone(origem.telefone());
         destino.setEmail(origem.email());
+        destino.setCep(origem.cep());
+        destino.setLogradouro(origem.logradouro());
+        destino.setNumero(origem.numero());
+        destino.setBairro(origem.bairro());
+        destino.setCidade(origem.cidade());
+        destino.setUf(origem.uf());
     }
 
     private void validar(ClienteRequest c, Long idAtual, Long empresaId) {

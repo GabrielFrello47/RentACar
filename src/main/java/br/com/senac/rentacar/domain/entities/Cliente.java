@@ -24,6 +24,19 @@ public class Cliente {
 
     private String email;
 
+    // endereco: preenchido pelo front com a consulta ao ViaCEP (integracao externa)
+    private String cep;
+
+    private String logradouro;
+
+    private String numero;
+
+    private String bairro;
+
+    private String cidade;
+
+    private String uf;
+
     // multilocacao: empresa dona do cadastro (null = cliente que se cadastrou sozinho pelo site)
     @ManyToOne
     @JoinColumn(name = "empresa_id")
